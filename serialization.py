@@ -77,4 +77,54 @@ def jsonify_rows(rows):
     :return: One converted dictionary per row.
     :rtype: list
     """
-    return [jsonify_row(row) for row in rows]
+    # Sprint II optimization. Profiling the notifications inbox showed
+    # jsonify_row as the top function by own time: it ran isinstance twice
+    # on every value of every row. All rows of one query share the same
+    # columns and types, so find the datetime and Decimal columns once and
+    # only touch those. A column that is NULL in early rows (read_date, for
+    # example) is found as soon as some row has a value in it.
+    if not rows:
+        return []
+
+    datetime_keys, decimal_keys = _converted_columns(rows)
+    if not datetime_keys and not decimal_keys:
+        return [dict(row) for row in rows]
+
+    output = []
+    for row in rows:
+        converted = dict(row)
+        for key in datetime_keys:
+            value = converted[key]
+            if value is not None:
+                converted[key] = to_utc_iso(value)
+        for key in decimal_keys:
+            value = converted[key]
+            if value is not None:
+                converted[key] = float(value)
+        output.append(converted)
+    return output
+
+
+def _converted_columns(rows):
+    """Find which columns of a result set hold datetimes or Decimals.
+
+    :param rows: Rows from one query, all with the same keys.
+    :type rows: list
+    :return: ``(datetime_keys, decimal_keys)``.
+    :rtype: tuple
+    """
+    unresolved = set(rows[0].keys())
+    datetime_keys, decimal_keys = [], []
+    for row in rows:
+        for key in list(unresolved):
+            value = row[key]
+            if value is None:
+                continue
+            unresolved.discard(key)
+            if isinstance(value, datetime):
+                datetime_keys.append(key)
+            elif isinstance(value, Decimal):
+                decimal_keys.append(key)
+        if not unresolved:
+            break
+    return datetime_keys, decimal_keys

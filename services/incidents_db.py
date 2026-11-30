@@ -94,10 +94,18 @@ def get_incident_with_notes(incident_id):
     :return: The incident with an ``investigation_notes`` list, or ``None``.
     :rtype: dict or NoneType
     """
-    incident = get_incident_by_id(incident_id)
-    if incident is None:
-        return None
-    incident["investigation_notes"] = get_notes_for_incident(incident_id)
+    # Sprint II optimization: both queries share one connection. Before,
+    # this called get_incident_by_id and get_notes_for_incident, and each
+    # opened its own PostgreSQL connection. Profiling showed connection
+    # setup was most of the time spent on this endpoint.
+    with db.transaction() as cur:
+        cur.execute("SELECT " + _INCIDENT_COLUMNS +
+                    " FROM incidents WHERE incident_id = %s", (incident_id,))
+        incident = jsonify_row(cur.fetchone())
+        if incident is None:
+            return None
+        cur.execute(_NOTES_FOR_INCIDENT_SQL, (incident_id,))
+        incident["investigation_notes"] = jsonify_rows(cur.fetchall())
     return incident
 
 
@@ -184,8 +192,11 @@ def get_notes_for_incident(incident_id):
     :return: The notes.
     :rtype: list
     """
-    return jsonify_rows(db.query_all(
-        "SELECT note_id, incident_id, analyst_id, note_content, "
-        "creation_timestamp FROM investigation_notes "
-        "WHERE incident_id = %s "
-        "ORDER BY creation_timestamp ASC, note_id ASC", (incident_id,)))
+    return jsonify_rows(db.query_all(_NOTES_FOR_INCIDENT_SQL, (incident_id,)))
+
+
+_NOTES_FOR_INCIDENT_SQL = (
+    "SELECT note_id, incident_id, analyst_id, note_content, "
+    "creation_timestamp FROM investigation_notes "
+    "WHERE incident_id = %s "
+    "ORDER BY creation_timestamp ASC, note_id ASC")
