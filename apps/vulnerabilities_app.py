@@ -25,4 +25,4 @@ app = create_app(config.SERVICE_VULNERABILITIES, vulnerabilities_bp)
 if __name__ == "__main__":
     port = int(os.environ.get("KARIM_VULNERABILITIES_PORT",
                               config.DEFAULT_PORTS[config.SERVICE_VULNERABILITIES]))
-    app.run(host="127.0.0.1", port=port, debug=False)
+    app.run(host=config.BIND_HOST, port=port, debug=False)

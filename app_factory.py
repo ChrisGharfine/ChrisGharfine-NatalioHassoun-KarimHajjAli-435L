@@ -13,11 +13,21 @@ is alive.
 :author: Karim Hajj Ali
 """
 
+import logging
+import uuid
+
+import psycopg
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from werkzeug.exceptions import HTTPException
 
 import config
+import constants
 import db
+from resilience.circuit_breaker import all_snapshots
+from resilience.rate_limit import add_rate_limit_headers
+
+log = logging.getLogger("karim.errors")
 
 #: Tables each service needs before it can answer requests.
 REQUIRED_TABLES = {
@@ -49,6 +59,8 @@ def create_app(service_name, blueprint):
     app.register_blueprint(blueprint, url_prefix=config.API_PREFIX)
     _register_health(app, service_name)
     _register_error_handlers(app)
+    _register_operations(app)
+    app.after_request(add_rate_limit_headers)
 
     @app.before_request
     def require_json_object():
@@ -66,7 +78,8 @@ def create_app(service_name, blueprint):
             if isinstance(body, dict) and body.get("status") == "error":
                 body.setdefault("code", {400: "INVALID_INPUT", 401: "AUTHENTICATION_REQUIRED", 403: "FORBIDDEN",
                                           404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 409: "CONFLICT",
-                                          500: "INTERNAL_ERROR", 503: "SERVICE_UNAVAILABLE"}.get(response.status_code, "HTTP_ERROR"))
+                                          429: "RATE_LIMITED", 500: "INTERNAL_ERROR",
+                                          503: "SERVICE_UNAVAILABLE"}.get(response.status_code, "HTTP_ERROR"))
                 response.set_data(app.json.dumps(body))
         return response
     return app
@@ -178,18 +191,103 @@ def _register_error_handlers(app):
             "message": "That HTTP method is not allowed on this endpoint.",
         }), 405
 
+    @app.errorhandler(psycopg.OperationalError)
+    def database_unavailable(error):
+        """Report a lost database connection as 503, not 500.
+
+        Sprint II: a database that is down or restarting is a dependency
+        being unavailable, which is exactly what 503 means. Before this it
+        fell into the generic handler and came back as a misleading 500.
+
+        :param error: The connection error.
+        :type error: psycopg.OperationalError
+        :return: A ``503`` response.
+        :rtype: tuple
+        """
+        log.error("database unavailable: %s", type(error).__name__)
+        response = jsonify({
+            "status": "error",
+            "code": "SERVICE_UNAVAILABLE",
+            "message": "The service's database is temporarily unavailable. "
+                       "Please retry shortly.",
+        })
+        response.status_code = 503
+        response.headers["Retry-After"] = "5"
+        return response
+
     @app.errorhandler(Exception)
     def unexpected(error):
         """Return an unhandled exception as JSON, never a traceback.
+
+        The full traceback goes to the server log under a random error id,
+        and only that id is sent back. The client learns nothing about the
+        code, the query or the configuration, but an operator can still find
+        the exact failure from the id the user reports.
 
         :param error: The exception that escaped a view.
         :type error: Exception
         :return: A ``500`` response.
         :rtype: tuple
         """
-        app.logger.error("Unhandled exception type: %s", type(error).__name__)
+        if isinstance(error, HTTPException):
+            # A normal HTTP error such as 413 or 415, not a crash. Keep its
+            # real status instead of hiding it behind a 500.
+            return jsonify({"status": "error",
+                            "message": error.description}), error.code
+
+        error_id = uuid.uuid4().hex[:12]
+        log.exception("unhandled error %s on %s %s", error_id,
+                      request.method, request.path)
         return jsonify({
             "status": "error",
+            "code": "INTERNAL_ERROR",
             "message": "An unexpected error occurred while processing the "
                        "request.",
+            "error_id": error_id,
         }), 500
+
+
+def _register_operations(app):
+    """Add the Sprint II operational routes.
+
+    * ``GET /circuit-breakers``: state of every circuit this process uses.
+      Administrators and auditors only.
+    * ``GET /diagnostics/fault``: raises on purpose, to demonstrate a safe
+      500. Only registered when ``KARIM_ENABLE_FAULT_ROUTE=1``, and even
+      then administrators only, so it never exists in a normal deployment.
+
+    :param app: The application.
+    :type app: flask.Flask
+    :return: ``None``
+    :rtype: NoneType
+    """
+    from security.guard import require_role
+
+    @app.route(config.API_PREFIX + "/circuit-breakers", methods=["GET"])
+    @require_role(constants.ROLE_ADMIN, constants.ROLE_AUDITOR)
+    def circuit_breakers():
+        """Report the state of each dependency's circuit breaker.
+
+        :return: ``200`` with one entry per dependency.
+        :rtype: flask.Response
+        """
+        return jsonify({"status": "success",
+                        "service": app.config["KARIM_SERVICE_NAME"],
+                        "breakers": all_snapshots()}), 200
+
+    if config.ENABLE_FAULT_ROUTE:
+
+        @app.route(config.API_PREFIX + "/diagnostics/fault", methods=["GET"])
+        @require_role(constants.ROLE_ADMIN)
+        def diagnostics_fault():
+            """Fail on purpose so the 500 handling can be shown.
+
+            The exception message contains a fake secret. The response must
+            not contain it, which is what the demonstration checks.
+
+            :raises RuntimeError: Always.
+            :return: Never returns.
+            :rtype: NoneType
+            """
+            raise RuntimeError(
+                "simulated failure, db_password=not-a-real-secret")
