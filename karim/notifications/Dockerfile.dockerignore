@@ -1,0 +1,15 @@
+# Keep the build context small and free of secrets.
+venv/
+.venv*/
+.git/
+**/__pycache__/
+**/*.pyc
+.env
+.env.*
+**/.env*
+karim/*/staging/
+karim/*/target/
+karim/mock_provider/data/
+docs/build/
+.runtime/
+postman/
