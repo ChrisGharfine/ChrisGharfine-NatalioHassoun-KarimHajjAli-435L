@@ -1,0 +1,9 @@
+#27 exporting manifest sha256:e38f1dacd8c16ff415023026ab3e190821d8fa05ea77bb1b382802ade01b470d 0.1s done
+#27 naming to docker.io/library/chris-threats:2.0.0 0.0s done
+#24 exporting manifest sha256:052d1ca28c0976190e271d044f4176fee76924ba4135912188343af6bfdfec8b 0.1s done
+#24 naming to docker.io/library/chris-assets:2.0.0 0.0s done
+#28 exporting manifest sha256:bdb9cb0a3b848a322d3fbe0c9a77e65ebf1fb713d3caa296a9f8fe33cc067b59 0.1s done
+#28 naming to docker.io/library/chris-reports:2.0.0 0.0s done
+ chris-threats:2.0.0  Built
+ chris-reports:2.0.0  Built
+ chris-assets:2.0.0  Built

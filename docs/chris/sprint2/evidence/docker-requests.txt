@@ -1,0 +1,36 @@
+assets-1   |              ^^^^^^^^^^^^^^^^^^^^^^^^
+assets-1   |   File "/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py", line 244, in _run_sync_endpoint
+assets-1   |     return function(**arguments)
+assets-1   |            ^^^^^^^^^^^^^^^^^^^^^
+threats-1  |              ^^^^^^^^^^^^^^^^^^^^^^^^
+assets-1   |   File "/app/sprint2_demo.py", line 66, in controlled_error
+threats-1  |   File "/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py", line 244, in _run_sync_endpoint
+assets-1   |     raise RuntimeError("Deliberate local demonstration fault")
+assets-1   | RuntimeError: Deliberate local demonstration fault
+assets-1   | INFO:     172.19.0.7:57984 - "GET /api/chris-gharfine/assets HTTP/1.1" 503 Service Unavailable
+assets-1   | INFO:     172.19.0.7:57984 - "POST /api/chris-gharfine/assets HTTP/1.1" 201 Created
+threats-1  |     return function(**arguments)
+assets-1   | INFO:     172.19.0.7:57984 - "GET /api/chris-gharfine/assets/search?status=inactive HTTP/1.1" 200 OK
+threats-1  |            ^^^^^^^^^^^^^^^^^^^^^
+assets-1   | INFO:     127.0.0.1:49530 - "GET /api/chris-gharfine/ready HTTP/1.1" 200 OK
+assets-1   | INFO:     127.0.0.1:54440 - "GET /api/chris-gharfine/ready HTTP/1.1" 200 OK
+threats-1  |   File "/app/sprint2_demo.py", line 66, in controlled_error
+threats-1  |     raise RuntimeError("Deliberate local demonstration fault")
+threats-1  | RuntimeError: Deliberate local demonstration fault
+threats-1  | INFO:     172.19.0.7:45922 - "GET /api/chris-gharfine/threats HTTP/1.1" 503 Service Unavailable
+threats-1  | INFO:     172.19.0.7:45922 - "POST /api/chris-gharfine/threats HTTP/1.1" 201 Created
+threats-1  | INFO:     172.19.0.7:45922 - "GET /api/chris-gharfine/threats/1/recommendation HTTP/1.1" 200 OK
+threats-1  | INFO:     127.0.0.1:49538 - "GET /api/chris-gharfine/ready HTTP/1.1" 200 OK
+threats-1  | INFO:     127.0.0.1:54448 - "GET /api/chris-gharfine/ready HTTP/1.1" 200 OK
+reports-1  |     result = context.run(func, *args)
+reports-1  |              ^^^^^^^^^^^^^^^^^^^^^^^^
+reports-1  |   File "/usr/local/lib/python3.12/site-packages/fastapi/telemetry/_api.py", line 244, in _run_sync_endpoint
+reports-1  |     return function(**arguments)
+reports-1  |            ^^^^^^^^^^^^^^^^^^^^^
+reports-1  |   File "/app/sprint2_demo.py", line 66, in controlled_error
+reports-1  |     raise RuntimeError("Deliberate local demonstration fault")
+reports-1  | RuntimeError: Deliberate local demonstration fault
+reports-1  | INFO:     172.19.0.7:58436 - "GET /api/chris-gharfine/reports/incident-workload HTTP/1.1" 503 Service Unavailable
+reports-1  | INFO:     172.19.0.7:58436 - "GET /api/chris-gharfine/reports/incident-workload HTTP/1.1" 200 OK
+reports-1  | INFO:     127.0.0.1:49552 - "GET /api/chris-gharfine/ready HTTP/1.1" 200 OK
+reports-1  | INFO:     127.0.0.1:54458 - "GET /api/chris-gharfine/ready HTTP/1.1" 200 OK

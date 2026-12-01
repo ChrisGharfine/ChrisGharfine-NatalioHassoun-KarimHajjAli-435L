@@ -1,0 +1,21 @@
+make: Entering directory 'C:/Users/Admin/ChrisGharfine-NatalioHassoun-KarimHajjAli-435L/services/reports'
+"C:/Users/Admin/ChrisGharfine-NatalioHassoun-KarimHajjAli-435L/.venv-chris/Scripts/python.exe" -c "from pybuilder.cli import main; raise SystemExit(main())"
+Name                            Stmts   Miss  Cover   Missing
+services\reports\__init__.py        0      0   100%
+services\reports\build.py          20     20     0%   2-30
+services\reports\client.py         52      0   100%
+services\reports\contracts.py      95      0   100%
+services\reports\main.py            2      2     0%   1-3
+services\reports\routes.py         33      0   100%
+services\reports\schemas.py        40      0   100%
+services\reports\service.py        42      0   100%
+TOTAL                             284     22    92%
+Coverage XML written to file C:\Users\Admin\ChrisGharfine-NatalioHassoun-KarimHajjAli-435L\services\reports\build\coverage.xml
+181 passed, 1 warning in 3.22s
+Processing c:\users\admin\chrisgharfine-nataliohassoun-karimhajjali-435l\services\reports\build\package
+  Created wheel for chris-reports: filename=chris_reports-2.0.0-py3-none-any.whl size=25646 sha256=934341666203fe4a8b88c513a546efe1d06cba844eaaf1b4a0fd9b933aede847
+[INFO]  Building chris-reports version 2.0.0
+[INFO]  Executing build in c:\users\admin\chrisgharfine-nataliohassoun-karimhajjali-435l\services\reports
+BUILD SUCCESSFUL
+      Base directory: c:\users\admin\chrisgharfine-nataliohassoun-karimhajjali-435l\services\reports
+               Tasks: test_service [6103 ms] package_service [1871 ms]

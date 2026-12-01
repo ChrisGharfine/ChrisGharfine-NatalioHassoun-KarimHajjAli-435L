@@ -1,0 +1,19 @@
+{
+  "seconds": [
+    0.344656400004169,
+    0.3512369000018225,
+    0.3491578999964986,
+    0.3573432999983197,
+    0.345417800002906
+  ],
+  "median_seconds": 0.3491578999964986,
+  "peak_mib": 78.1015625,
+  "rss_growth_mib": 0.26171875,
+  "plan": [
+    "Sort  (cost=2402.35..2402.39 rows=17 width=113)",
+    "  Sort Key: id",
+    "  ->  Seq Scan on assets  (cost=0.00..2402.00 rows=17 width=113)",
+    "        Filter: (status = 'inactive'::text)"
+  ],
+  "python": "3.12.14"
+}

@@ -1,0 +1,26 @@
+         26962 function calls (26602 primitive calls) in 0.078 seconds
+
+   Ordered by: cumulative time
+   List reduced from 236 to 20 due to restriction <20>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.001    0.001    0.079    0.079 profile_sprint2.py:49(workload)
+       40    0.000    0.000    0.077    0.002 service.py:33(search)
+       40    0.001    0.000    0.071    0.002 repository.py:20(all)
+       40    0.000    0.000    0.059    0.001 session.py:2452(scalars)
+       40    0.000    0.000    0.059    0.001 session.py:2141(_execute_internal)
+       40    0.000    0.000    0.057    0.001 context.py:296(orm_execute_statement)
+       40    0.000    0.000    0.054    0.001 base.py:1384(execute)
+       40    0.000    0.000    0.054    0.001 elements.py:517(_execute_on_connection)
+       40    0.000    0.000    0.054    0.001 base.py:1600(_execute_clauseelement)
+       40    0.000    0.000    0.049    0.001 base.py:1800(_execute_context)
+       40    0.000    0.000    0.047    0.001 base.py:1859(_exec_single_context)
+       40    0.000    0.000    0.044    0.001 default.py:963(do_execute)
+       40    0.000    0.000    0.044    0.001 cursor.py:100(execute)
+       40    0.000    0.000    0.044    0.001 connection.py:479(wait)
+       40    0.000    0.000    0.043    0.001 waiting.py:329(wait_select)
+       40    0.036    0.001    0.036    0.001 {built-in method select.select}
+      840    0.000    0.000    0.008    0.000 result.py:565(iterrows)
+       80    0.000    0.000    0.007    0.000 loading.py:208(chunks)
+       80    0.000    0.000    0.007    0.000 _cursor_base.py:195(_execute_gen)
+      800    0.002    0.000    0.006    0.000 loading.py:1068(_instance)

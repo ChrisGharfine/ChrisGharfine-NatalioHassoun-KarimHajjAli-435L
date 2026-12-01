@@ -3,10 +3,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 
 from services.chris_support.auth import Principal, Role, allow
+from services.chris_support.schemas import Severity
 
 from .client import SourceClient
 from .schemas import (
-    ActivityReport, AssetReport, IncidentReport, SummaryReport,
+    ActivityReport, AssetReport, IncidentReport, IncidentWorkload, SummaryReport,
     ThreatReport, VulnerabilityReport,
 )
 from .service import ReportService
@@ -23,6 +24,11 @@ def report_service(
 
 
 Reports = Annotated[ReportService, Depends(report_service)]
+
+
+@router.get("/incident-workload", response_model=IncidentWorkload)
+def incident_workload(service: Reports, severity: Severity | None = None):
+    return service.incident_workload(severity)
 
 
 @router.get("/summary", response_model=SummaryReport)

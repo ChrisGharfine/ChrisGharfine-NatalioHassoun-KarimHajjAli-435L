@@ -1,0 +1,17 @@
+Timer unit: 1e-07 s
+
+Total time: 0.0686746 s
+File: C:\Users\Admin\ChrisGharfine-NatalioHassoun-KarimHajjAli-435L\.chris-runtime\sprint2\baseline\services\reports\service.py
+Function: ReportService.threats at line 47
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    47                                               def threats(self):
+    48         1         38.0     38.0      0.0          records = self.sources.fetch("threats")
+    49         1     420056.0 420056.0     61.2          recent = sorted(records, key=lambda item: (item.date_added, item.id), reverse=True)
+    50         1         16.0     16.0      0.0          return {
+    51         1         27.0     27.0      0.0              "total_threats": len(records),
+    52         1     133900.0 133900.0     19.5              "threats_by_severity": grouped(records, "severity", Severity),
+    53         1     132676.0 132676.0     19.3              "threats_by_type": grouped(records, "threat_type", ThreatType),
+    54         1         33.0     33.0      0.0              "recent_threats": recent[:self.settings.recent_limit],
+    55                                                   }

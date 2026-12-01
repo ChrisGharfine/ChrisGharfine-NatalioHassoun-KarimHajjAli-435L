@@ -1,0 +1,26 @@
+         225060 function calls in 0.059 seconds
+
+   Ordered by: cumulative time
+   List reduced from 21 to 20 due to restriction <20>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.059    0.059 profile_sprint2.py:75(workload)
+        1    0.000    0.000    0.058    0.058 service.py:47(threats)
+        1    0.021    0.021    0.031    0.031 {built-in method builtins.sorted}
+        2    0.000    0.000    0.027    0.014 service.py:10(grouped)
+        2    0.000    0.000    0.027    0.014 __init__.py:595(__init__)
+        2    0.000    0.000    0.027    0.014 __init__.py:669(update)
+        2    0.009    0.005    0.027    0.014 {built-in method _collections._count_elements}
+    90002    0.011    0.000    0.018    0.000 service.py:11(<genexpr>)
+    45000    0.010    0.000    0.010    0.000 service.py:49(<lambda>)
+    90000    0.007    0.000    0.007    0.000 {built-in method builtins.getattr}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        2    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+        9    0.000    0.000    0.000    0.000 enum.py:202(__get__)
+        2    0.000    0.000    0.000    0.000 enum.py:815(__iter__)
+        2    0.000    0.000    0.000    0.000 <frozen abc>:117(__instancecheck__)
+       11    0.000    0.000    0.000    0.000 enum.py:819(<genexpr>)
+        2    0.000    0.000    0.000    0.000 {built-in method _abc._abc_instancecheck}
+        9    0.000    0.000    0.000    0.000 enum.py:1291(value)
+        1    0.000    0.000    0.000    0.000 {built-in method builtins.len}
+        7    0.000    0.000    0.000    0.000 __init__.py:609(__missing__)

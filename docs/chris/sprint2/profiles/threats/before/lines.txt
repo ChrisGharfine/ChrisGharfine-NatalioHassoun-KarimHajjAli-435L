@@ -1,0 +1,30 @@
+Timer unit: 1e-07 s
+
+Total time: 1.38444 s
+File: C:\Users\Admin\ChrisGharfine-NatalioHassoun-KarimHajjAli-435L\.chris-runtime\sprint2\baseline\services\threats\schemas.py
+Function: normalize_indicator at line 25
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    25                                           def normalize_indicator(kind: ThreatType, value: str) -> str:
+    26     16000      41874.0      2.6      0.3      value = value.strip()
+    27     16000      36737.0      2.3      0.3      if kind == ThreatType.IP_ADDRESS:
+    28                                                   if "%" in value:
+    29                                                       raise ValueError("Scoped IP addresses are not supported")
+    30                                                   return str(ipaddress.ip_address(value))
+    31     16000      31910.0      2.0      0.2      if kind == ThreatType.DOMAIN:
+    32     16000      44876.0      2.8      0.3          if value.endswith(".."):
+    33                                                       raise ValueError("Invalid domain indicator")
+    34     16000      28887.0      1.8      0.2          try:
+    35     16000   13469637.0    841.9     97.3              value = idna.encode(value.removesuffix("."), uts46=True, std3_rules=True).decode().lower()
+    36                                                   except idna.IDNAError:
+    37                                                       raise ValueError("Invalid domain indicator") from None
+    38     16000      52213.0      3.3      0.4          labels = value.split(".")
+    39     16000      52310.0      3.3      0.4          if len(value) > 253 or len(labels) < 2 or labels[-1].isdigit():
+    40                                                       raise ValueError("A fully qualified domain is required")
+    41     16000      85989.0      5.4      0.6          return value
+    42                                               if kind == ThreatType.FILE_HASH:
+    43                                                   if len(value) not in {32, 40, 64, 128} or not re.fullmatch(r"[0-9a-fA-F]+", value):
+    44                                                       raise ValueError("Use an MD5, SHA-1, SHA-256, or SHA-512 hexadecimal digest")
+    45                                                   return value.lower()
+    46                                               return value

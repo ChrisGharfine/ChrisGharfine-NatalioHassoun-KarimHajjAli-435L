@@ -1,0 +1,17 @@
+{
+  "seconds": [
+    0.035207100001571234,
+    0.039663499999733176,
+    0.044860400004836265,
+    0.0559066999994684,
+    0.07109430000127759
+  ],
+  "median_seconds": 0.044860400004836265,
+  "peak_mib": 76.55859375,
+  "rss_growth_mib": 0.17578125,
+  "plan": [
+    "Index Scan using ix_assets_status_id on assets  (cost=0.42..42.05 rows=20 width=113)",
+    "  Index Cond: (status = 'inactive'::text)"
+  ],
+  "python": "3.12.14"
+}

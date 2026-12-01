@@ -1,0 +1,26 @@
+         2659252 function calls in 0.743 seconds
+
+   Ordered by: cumulative time
+   List reduced from 42 to 20 due to restriction <20>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.008    0.008    0.743    0.743 profile_sprint2.py:59(workload)
+    16000    0.032    0.000    0.735    0.000 schemas.py:25(normalize_indicator)
+    16000    0.038    0.000    0.682    0.000 core.py:732(encode)
+    32000    0.022    0.000    0.593    0.000 core.py:524(alabel)
+    32000    0.042    0.000    0.554    0.000 core.py:558(ulabel)
+    32000    0.123    0.000    0.486    0.000 core.py:442(check_label)
+   210250    0.117    0.000    0.208    0.000 intranges.py:40(intranges_contain)
+    32000    0.044    0.000    0.064    0.000 core.py:170(check_bidi)
+   210250    0.031    0.000    0.031    0.000 {built-in method _bisect.bisect_left}
+   229125    0.031    0.000    0.031    0.000 intranges.py:36(_decode_range)
+   370875    0.030    0.000    0.030    0.000 {built-in method builtins.len}
+   210250    0.026    0.000    0.026    0.000 intranges.py:32(_encode_range)
+    16000    0.011    0.000    0.025    0.000 core.py:637(uts46_remap)
+    32000    0.015    0.000    0.025    0.000 core.py:309(check_hyphen_ok)
+   210250    0.017    0.000    0.017    0.000 {built-in method unicodedata.bidirectional}
+    64000    0.013    0.000    0.017    0.000 core.py:156(valid_string_length)
+   210250    0.017    0.000    0.017    0.000 {built-in method builtins.ord}
+    32000    0.011    0.000    0.016    0.000 core.py:327(check_nfc)
+    80000    0.013    0.000    0.013    0.000 {method 'decode' of 'bytes' objects}
+    32000    0.008    0.000    0.012    0.000 core.py:288(check_initial_combiner)

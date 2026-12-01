@@ -1,0 +1,14 @@
+         128002 function calls in 0.037 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.006    0.006    0.037    0.037 profile_sprint2.py:59(workload)
+    16000    0.018    0.000    0.031    0.000 schemas.py:31(normalize_indicator)
+    16000    0.003    0.000    0.003    0.000 {method 'split' of 'str' objects}
+    32000    0.002    0.000    0.002    0.000 {built-in method builtins.len}
+    16000    0.002    0.000    0.002    0.000 {method 'endswith' of 'str' objects}
+    16000    0.002    0.000    0.002    0.000 {method 'removesuffix' of 'str' objects}
+    16000    0.002    0.000    0.002    0.000 {method 'strip' of 'str' objects}
+    16000    0.002    0.000    0.002    0.000 {method 'isdigit' of 'str' objects}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}

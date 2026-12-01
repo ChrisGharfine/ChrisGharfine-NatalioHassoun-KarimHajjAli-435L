@@ -1,0 +1,20 @@
+make: Entering directory 'C:/Users/Admin/ChrisGharfine-NatalioHassoun-KarimHajjAli-435L/services/assets'
+"C:/Users/Admin/ChrisGharfine-NatalioHassoun-KarimHajjAli-435L/.venv-chris/Scripts/python.exe" -c "from pybuilder.cli import main; raise SystemExit(main())"
+Name                          Stmts   Miss  Cover   Missing
+services\assets\__init__.py       0      0   100%
+services\assets\build.py         20     20     0%   2-30
+services\assets\main.py           2      2     0%   1-3
+services\assets\models.py        16      0   100%
+services\assets\routes.py        43      0   100%
+services\assets\schemas.py       77      0   100%
+services\assets\service.py       30      0   100%
+TOTAL                           188     22    88%
+Coverage XML written to file C:\Users\Admin\ChrisGharfine-NatalioHassoun-KarimHajjAli-435L\services\assets\build\coverage.xml
+163 passed, 1 warning in 21.54s
+Processing c:\users\admin\chrisgharfine-nataliohassoun-karimhajjali-435l\services\assets\build\package
+  Created wheel for chris-assets: filename=chris_assets-2.0.0-py3-none-any.whl size=20700 sha256=6b8252fc78d8f8abce729d7c91416d662375db75992be232e2449dbe16d8b389
+[INFO]  Building chris-assets version 2.0.0
+[INFO]  Executing build in c:\users\admin\chrisgharfine-nataliohassoun-karimhajjali-435l\services\assets
+BUILD SUCCESSFUL
+      Base directory: c:\users\admin\chrisgharfine-nataliohassoun-karimhajjali-435l\services\assets
+               Tasks: test_service [26172 ms] package_service [2085 ms]

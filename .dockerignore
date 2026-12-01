@@ -11,3 +11,6 @@
 !services/chris_support/**
 **/__pycache__/
 **/*.pyc
+**/build/
+**/.pybuilder/
+**/target/

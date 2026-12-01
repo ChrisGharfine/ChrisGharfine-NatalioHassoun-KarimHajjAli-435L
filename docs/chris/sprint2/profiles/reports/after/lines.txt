@@ -1,0 +1,17 @@
+Timer unit: 1e-07 s
+
+Total time: 0.0765387 s
+File: C:\Users\Admin\ChrisGharfine-NatalioHassoun-KarimHajjAli-435L\services\reports\service.py
+Function: ReportService.threats at line 60
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    60                                               def threats(self):
+    61         1         50.0     50.0      0.0          records = self.sources.fetch("threats")
+    62         1     490250.0 490250.0     64.1          recent = nlargest(self.settings.recent_limit, records, key=lambda item: (item.date_added, item.id))
+    63         1         17.0     17.0      0.0          return {
+    64         1         24.0     24.0      0.0              "total_threats": len(records),
+    65         1     137229.0 137229.0     17.9              "threats_by_severity": grouped(records, "severity", Severity),
+    66         1     137813.0 137813.0     18.0              "threats_by_type": grouped(records, "threat_type", ThreatType),
+    67         1          4.0      4.0      0.0              "recent_threats": recent,
+    68                                                   }
