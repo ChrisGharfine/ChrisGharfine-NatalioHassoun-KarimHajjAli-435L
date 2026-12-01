@@ -1,0 +1,11 @@
+**
+!requirements.txt
+!natalio/
+!natalio/requirements.txt
+!natalio/collector.py
+!security_backend/
+!security_backend/**
+!database/
+!database/*.sql
+**/__pycache__/
+**/*.pyc

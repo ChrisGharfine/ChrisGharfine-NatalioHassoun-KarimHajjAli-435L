@@ -53,17 +53,23 @@ def list_playbooks():
         select(Playbook).where(Playbook.deleted_at.is_(None)).order_by(Playbook.id))])
 
 
+@bp.get("/v1/playbooks/<int:playbook_id>")
 @bp.get("/playbooks/<int:playbook_id>")
 @protected(ADMIN, ANALYST, AUDITOR)
 def retrieve_playbook(playbook_id):
     result = find_playbook(playbook_id).public()
     actions = g.db.scalars(select(ResponseAction).where(ResponseAction.playbook_id == playbook_id)
                            .order_by(ResponseAction.step_number)).all()
+    histories = {}
+    if actions:
+        rows = g.db.scalars(select(ActionHistory).join(ResponseAction, ResponseAction.id == ActionHistory.action_id)
+                            .where(ResponseAction.playbook_id == playbook_id).order_by(ActionHistory.id))
+        for row in rows:
+            histories.setdefault(row.action_id, []).append(row.public())
     result["actions"] = []
     for action in actions:
         data = action.public()
-        data["history"] = [row.public() for row in g.db.scalars(select(ActionHistory)
-                           .where(ActionHistory.action_id == action.id).order_by(ActionHistory.id))]
+        data["history"] = histories.get(action.id, [])
         result["actions"].append(data)
     return success(result)
 
@@ -126,3 +132,14 @@ def delete_playbook(playbook_id):
     playbook.deleted_at = v.utcnow()
     record_event(g.db, "playbook_deleted", f"Deleted playbook {playbook_id}; retained action history.", g.actor["id"])
     return success({"id": playbook_id, "deleted": True, "deletion_mode": "soft"}, commit=True)
+
+
+@bp.get("/v2/playbooks/<int:playbook_id>")
+@protected(ADMIN, ANALYST, AUDITOR)
+def playbook_summary(playbook_id):
+    from sqlalchemy import func
+    result = find_playbook(playbook_id).public()
+    counts = dict(g.db.execute(select(ResponseAction.status, func.count()).where(
+        ResponseAction.playbook_id == playbook_id).group_by(ResponseAction.status)).all())
+    result["action_summary"] = {status: counts.get(status, 0) for status in sorted(ACTION_STATUSES)}
+    return success(result)
