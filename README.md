@@ -4,8 +4,6 @@ EECE 435L Software Tools Lab — Sprint I
 
 Natalio Hassoun · Chris Gharfine · Karim Hajj Ali
 
-Sprint II implementation and execution evidence: [Chris Gharfine — Assets, Threat Intelligence and Reports](docs/chris/sprint2/README.md).
-
 This backend helps a security team record incidents, track affected assets and
 vulnerabilities, assign investigations, send notifications, retain audit records,
 and organize response actions. Reports combine information from the services so

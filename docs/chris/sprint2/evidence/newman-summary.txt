@@ -1,4 +1,0 @@
-│                requests │                23 │                0 │
-│              assertions │                26 │                0 │
-│ total run duration: 838ms                                      │
-│ average response time: 19ms [min: 3ms, max: 106ms, s.d.: 19ms] │

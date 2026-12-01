@@ -1,4 +1,4 @@
-# Chris Gharfine · Sprint II
+# Chris Gharfine · Sprint 2
 
 Chris owns Assets (8002), Threat Intelligence (8004), and Security Reports (8006). Each service retains the `/api/chris-gharfine` prefix. Results below come from a Windows host with Python 3.12.14, Docker Desktop and PostgreSQL 17. The HTTP demonstration uses real Chris containers and PostgreSQL with a local Users and Incidents fixture. Live integration with the team's current services is a separate check.
 
@@ -38,7 +38,7 @@ The service's PyBuilder configuration declares its name, owner, version, depende
 | Threat Intelligence | 138 | 0 | 0 | 88% |
 | Reports | 181 | 0 | 0 | 92% |
 
-The service builds share regression tests. A single full run of `python -m pytest --confcutdir=tests/chris -q tests/chris` passed 434 tests and 30 subtests. The sole warning came from FastAPI's test client dependency. New cases exercise indexed result ordering, priority selection, missing indicators, role denials, empty analytics, filtering and source outages. See [the recorded outputs](evidence/).
+The service builds share regression tests. A single full run of `python -m pytest --confcutdir=tests/chris -q tests/chris` passed 434 tests and 30 subtests. The sole warning came from FastAPI's test client dependency. New cases exercise indexed result ordering, priority selection, missing indicators, role denials, empty analytics, filtering and source outages. [Build and test outputs](evidence/build-and-tests.md)
 
 To use the disposable Docker instance below for tests, first start its PostgreSQL service. On first setup, create the separate test database. Set the URL in the shell used for Make and profiling.
 
@@ -51,7 +51,7 @@ $env:CHRIS_TEST_DATABASE_URL = "postgresql+psycopg://security:$demoPassword@127.
 
 ## Profiling
 
-The runner warms the workload and times five separate runs. It then repeats the workload under cProfile, line_profiler and memory_profiler. Timings below are medians. Peak RSS includes the Python process and its libraries. The files under [profiles](profiles/) contain the individual times, CPU tables, line timings, memory measurements and query plans.
+The runner warms the workload and times five separate runs. It then repeats the workload under cProfile, line_profiler and memory_profiler. Timings below are medians. Peak RSS includes the Python process and its libraries. Each profile contains the individual times, CPU tables, line timings, memory measurements and any query plans. [Assets](profiles/assets.md) · [Threat Intelligence](profiles/threats.md) · [Reports](profiles/reports.md)
 
 | Service and workload | Before | After | Peak RSS before / after |
 |---|---:|---:|---:|
@@ -61,7 +61,7 @@ The runner warms the workload and times five separate runs. It then repeats the 
 
 Assets replaced the sequential scan and sort with an ordered index scan. Selectivity drives the benefit, and the extra index adds write and storage cost. Threats now reuses IDNA conversion for up to 1,024 domain spellings per process. A stream of unique domains will see fewer hits. Reports uses bounded top-K selection with the original timestamp and ID tie-breaker. Grouping and fetching the full upstream dataset still consume resources. The Reports workload measures aggregation on already validated records. The Assets workload uses a session-local temporary PostgreSQL table. Timings describe these workloads and are not end-to-end API latency measurements. Small RSS differences are sensitive to allocator and sampling behavior.
 
-To repeat the measurements, run the same profiling script twice with the same interpreter, database and service argument. First extract the `services/` tree from baseline commit `569045fc` into a separate directory and set `CHRIS_PROFILE_SOURCE` to its absolute parent directory (the directory containing `services`). Then unset that variable for the current code. Give the runs separate output paths.
+To repeat the measurements, run the same profiling script twice with the same interpreter, database and service argument. Extract the `services/` tree from the common Sprint 1 commit `86f99be` into a separate directory and set `CHRIS_PROFILE_SOURCE` to the absolute path of the directory containing `services`. That commit contains the same three service implementations used for the recorded baseline. Then unset the variable to run against the current code. Give the runs separate output paths.
 
 ```powershell
 .\.venv-chris\Scripts\python tools/chris/profile_sprint2.py assets .chris-runtime/profiles/assets/before
@@ -91,7 +91,7 @@ docker @demo stop assets threats reports
 docker @demo up -d --wait assets threats reports
 ```
 
-Import `postman/chris-sprint2.postman_collection.json` and the generated `.chris-runtime/sprint2/postman.local.json` environment into Postman. Re-run the environment generator when the one-hour fixture tokens expire. The collection includes all six required statuses on each service, plus an indexed search, an urgent recommendation and a workload report. Newman ran 23 live HTTP requests with 26 passing assertions. See [request inputs and response bodies](evidence/postman-responses.json), [container lifecycle](evidence/docker-status.txt) and [service logs](evidence/docker-requests.txt).
+Import `postman/chris-sprint2.postman_collection.json` and the generated `.chris-runtime/sprint2/postman.local.json` environment into Postman. Re-run the environment generator when the one-hour fixture tokens expire. The collection includes all six required statuses on each service, plus an indexed search, an urgent recommendation and a workload report. Newman ran 23 live HTTP requests with 26 passing assertions and zero failures. [Request inputs and response bodies](evidence/postman-responses.json) · [Docker builds, lifecycle and service logs](evidence/docker.md)
 
 | HTTP status | Demonstrated operation |
 |---|---|
