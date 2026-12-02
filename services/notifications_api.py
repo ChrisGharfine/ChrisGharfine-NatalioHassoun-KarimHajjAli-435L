@@ -26,6 +26,9 @@ import constants
 import db
 from models import Notification, ValidationError
 from outbox.audit_outbox import ACTION_NOTIFICATION_DELETED, queue_audit_event
+from outbox.provider_outbox import deliveries_for, provider_enabled
+from resilience.rate_limit import enforce as enforce_rate_limit
+from resilience.rate_limit import rate_limited
 from security.guard import current_user, error, require_role
 from security.identity import IdentityUnavailable, is_assignable, lookup_user
 from security.service_auth import ServiceAuthError, authenticate_service
@@ -107,6 +110,13 @@ def api_internal_create_notification():
         caller_service = authenticate_service(request.headers)
     except ServiceAuthError as failure:
         return error(failure.message, failure.status)
+
+    # Limited per authenticated service, so one noisy caller cannot use up
+    # the quota of the others, and a forged service name never gets counted.
+    refused = enforce_rate_limit("internal_notification",
+                                 "service:%s" % caller_service)
+    if refused is not None:
+        return refused
 
     raw_key = (request.headers.get("Idempotency-Key") or "").strip()
     try:
@@ -384,6 +394,7 @@ def api_mark_notification_read(notification_id):
 @notifications_bp.route("/notifications/search", methods=["GET"])
 @require_role(constants.ROLE_ADMIN, constants.ROLE_ANALYST,
               constants.ROLE_AUDITOR)
+@rate_limited("search")
 def api_search_notifications():
     """Search notifications by user, type, severity and status.
 
@@ -479,3 +490,40 @@ def api_delete_notification(notification_id):
 
     return jsonify({"status": "success",
                     "message": "Notification deleted successfully"}), 200
+
+
+# ---------------------------------------------------------------------------
+# Sprint II: delivery status from the third-party provider (enhancement 3)
+# ---------------------------------------------------------------------------
+
+# Route owner: Karim Hajj Ali
+@notifications_bp.route("/notifications/<int:notification_id>/deliveries",
+                        methods=["GET"])
+@require_role(constants.ROLE_ADMIN, constants.ROLE_AUDITOR)
+def api_notification_deliveries(notification_id):
+    """Show how a notification was delivered through the external provider.
+
+    Developed by Karim Hajj Ali for Sprint II.
+
+    Each row says whether the email was sent, is still waiting for a retry,
+    or failed for good, with the provider's message id as a receipt. Only
+    High and Critical notifications get external deliveries, so a lower
+    severity one returns an empty list.
+
+    :param notification_id: The notification to inspect.
+    :type notification_id: int
+    :return: ``200`` with the delivery rows, or ``404``.
+    :rtype: flask.Response
+    """
+    if get_notification_by_id(notification_id) is None:
+        return error("No notification with id %s exists" % notification_id,
+                     404)
+
+    rows = deliveries_for(notification_id)
+    return jsonify({
+        "status": "success",
+        "notification_id": notification_id,
+        "provider_enabled": provider_enabled(),
+        "count": len(rows),
+        "deliveries": rows,
+    }), 200

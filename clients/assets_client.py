@@ -19,6 +19,8 @@ consumed the names.
 
 import requests
 
+from resilience.circuit_breaker import CircuitOpenError, guarded_request
+
 import config
 
 
@@ -54,8 +56,8 @@ def lookup_asset(asset_id, calling_service):
                                      int(asset_id))
 
     try:
-        response = requests.get(
-            url,
+        response = guarded_request(
+            "assets", "GET", url,
             headers={
                 "X-Service-Name": calling_service,
                 "X-Service-Key": config.my_service_key(calling_service),
@@ -63,6 +65,9 @@ def lookup_asset(asset_id, calling_service):
             timeout=config.HTTP_TIMEOUT_SECONDS,
             allow_redirects=False,
         )
+    except CircuitOpenError:
+        raise AssetsUnavailable(
+            "The assets service is temporarily unavailable (circuit open)")
     except requests.Timeout:
         raise AssetsUnavailable("The assets service did not respond in time")
     except requests.RequestException:

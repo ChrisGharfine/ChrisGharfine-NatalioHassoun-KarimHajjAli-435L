@@ -1,4 +1,5 @@
 from collections import Counter
+from heapq import nlargest
 
 from services.assets.schemas import AssetType
 from services.chris_support.schemas import Severity
@@ -36,6 +37,19 @@ class ReportService:
             "incidents_by_status": grouped(records, "status", IncidentStatus),
         }
 
+    def incident_workload(self, severity_filter=None):
+        counts = Counter((row.status, row.severity) for row in self.sources.fetch("incidents")
+                         if severity_filter is None or row.severity == severity_filter)
+        active = {IncidentStatus.OPEN, IncidentStatus.UNDER_INVESTIGATION}
+        return {
+            "by_status_and_severity": {
+                state: {severity: counts[state, severity] for severity in Severity}
+                for state in IncidentStatus
+            },
+            "active_high_priority": sum(n for (state, severity), n in counts.items()
+                                        if state in active and severity in {Severity.HIGH, Severity.CRITICAL}),
+        }
+
     def assets(self):
         records = self.sources.fetch("assets")
         return {
@@ -46,12 +60,12 @@ class ReportService:
 
     def threats(self):
         records = self.sources.fetch("threats")
-        recent = sorted(records, key=lambda item: (item.date_added, item.id), reverse=True)
+        recent = nlargest(self.settings.recent_limit, records, key=lambda item: (item.date_added, item.id))
         return {
             "total_threats": len(records),
             "threats_by_severity": grouped(records, "severity", Severity),
             "threats_by_type": grouped(records, "threat_type", ThreatType),
-            "recent_threats": recent[:self.settings.recent_limit],
+            "recent_threats": recent,
         }
 
     def vulnerabilities(self):

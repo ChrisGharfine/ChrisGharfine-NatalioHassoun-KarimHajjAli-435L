@@ -1,0 +1,596 @@
+{
+  "info": {
+    "name": "Chris Gharfine | Sprint II",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "assets",
+      "item": [
+        {
+          "name": "Invalid input",
+          "request": {
+            "method": "GET",
+            "url": "{{assets_url}}/api/chris-gharfine/assets/search?status=invalid",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing credentials",
+          "request": {
+            "method": "GET",
+            "url": "{{assets_url}}/api/chris-gharfine/assets",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Role denied",
+          "request": {
+            "method": "GET",
+            "url": "{{assets_url}}/api/chris-gharfine/assets",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employee}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing resource",
+          "request": {
+            "method": "GET",
+            "url": "{{assets_url}}/api/chris-gharfine/assets/9000000000000000000",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Controlled server failure",
+          "request": {
+            "method": "GET",
+            "url": "{{assets_url}}/api/chris-gharfine/demo/fault",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 500\", () => pm.response.to.have.status(500));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Identity unavailable",
+          "request": {
+            "method": "GET",
+            "url": "{{assets_url}}/api/chris-gharfine/assets",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{outage}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register inactive asset",
+          "request": {
+            "method": "POST",
+            "url": "{{assets_url}}/api/chris-gharfine/assets",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Demo asset\",\"asset_type\":\"server\",\"ip_address\":\"192.0.2.25\",\"department\":\"Lab\",\"owner_id\":1,\"criticality\":\"low\",\"status\":\"inactive\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Find inactive assets",
+          "request": {
+            "method": "GET",
+            "url": "{{assets_url}}/api/chris-gharfine/assets/search?status=inactive",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Inactive inventory\", () => pm.expect(pm.response.json().some(a => a.status === \"inactive\")).to.be.true);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "threats",
+      "item": [
+        {
+          "name": "Invalid input",
+          "request": {
+            "method": "GET",
+            "url": "{{threats_url}}/api/chris-gharfine/threats/search?severity=invalid",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing credentials",
+          "request": {
+            "method": "GET",
+            "url": "{{threats_url}}/api/chris-gharfine/threats",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Role denied",
+          "request": {
+            "method": "GET",
+            "url": "{{threats_url}}/api/chris-gharfine/threats",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employee}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing resource",
+          "request": {
+            "method": "GET",
+            "url": "{{threats_url}}/api/chris-gharfine/threats/9000000000000000000",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Controlled server failure",
+          "request": {
+            "method": "GET",
+            "url": "{{threats_url}}/api/chris-gharfine/demo/fault",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 500\", () => pm.response.to.have.status(500));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Identity unavailable",
+          "request": {
+            "method": "GET",
+            "url": "{{threats_url}}/api/chris-gharfine/threats",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{outage}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register test indicator",
+          "request": {
+            "method": "POST",
+            "url": "{{threats_url}}/api/chris-gharfine/threats",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"threat_type\":\"domain\",\"threat_value\":\"demo-{{$guid}}.example\",\"description\":\"Disposable demo\",\"severity\":\"critical\",\"source\":\"local fixture\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"threat_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read response recommendation",
+          "request": {
+            "method": "GET",
+            "url": "{{threats_url}}/api/chris-gharfine/threats/{{threat_id}}/recommendation",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Urgent recommendation\", () => pm.expect(pm.response.json().priority).to.equal(\"critical\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reports",
+      "item": [
+        {
+          "name": "Invalid input",
+          "request": {
+            "method": "GET",
+            "url": "{{reports_url}}/api/chris-gharfine/reports/incident-workload?severity=invalid",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing credentials",
+          "request": {
+            "method": "GET",
+            "url": "{{reports_url}}/api/chris-gharfine/reports/incident-workload",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Role denied",
+          "request": {
+            "method": "GET",
+            "url": "{{reports_url}}/api/chris-gharfine/reports/incident-workload",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employee}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing resource",
+          "request": {
+            "method": "GET",
+            "url": "{{reports_url}}/api/chris-gharfine/reports/unknown",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Controlled server failure",
+          "request": {
+            "method": "GET",
+            "url": "{{reports_url}}/api/chris-gharfine/demo/fault",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 500\", () => pm.response.to.have.status(500));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Identity unavailable",
+          "request": {
+            "method": "GET",
+            "url": "{{reports_url}}/api/chris-gharfine/reports/incident-workload",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{outage}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Active high-priority incident workload",
+          "request": {
+            "method": "GET",
+            "url": "{{reports_url}}/api/chris-gharfine/reports/incident-workload",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"One active high-priority incident\", () => pm.expect(pm.response.json().active_high_priority).to.equal(1));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "assets_url",
+      "value": "http://127.0.0.1:8002"
+    },
+    {
+      "key": "threats_url",
+      "value": "http://127.0.0.1:8004"
+    },
+    {
+      "key": "reports_url",
+      "value": "http://127.0.0.1:8006"
+    }
+  ]
+}

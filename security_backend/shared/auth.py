@@ -26,7 +26,8 @@ def local_identity(identity):
     if (not isinstance(identity, str) or not identity.isascii() or not identity.isdecimal()
             or len(identity) > 10 or not valid_user_id(int(identity))):
         raise APIError(401, "INVALID_TOKEN", "Invalid token identity.")
-    user = g.db.scalar(select(User).where(User.id == int(identity), User.deleted_at.is_(None)))
+    user = g.db.execute(select(User.id, User.role, User.account_status).where(
+        User.id == int(identity), User.deleted_at.is_(None))).one_or_none()
     if not user or user.account_status != "active":
         raise APIError(401, "INVALID_TOKEN", "The account is unavailable or inactive.")
     return {"id": user.id, "role": user.role, "account_status": user.account_status}

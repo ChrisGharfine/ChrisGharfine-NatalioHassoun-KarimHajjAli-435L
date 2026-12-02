@@ -1,0 +1,33 @@
+# Isolated verification overlay. Mounts the fixture only in demo containers.
+x-demo: &demo
+  volumes:
+    - ./tools/chris/sprint2_demo.py:/app/sprint2_demo.py:ro
+  command: [uvicorn, sprint2_demo:demo_service, --factory, --host, "0.0.0.0", --port, "8000"]
+services:
+  assets:
+    <<: *demo
+    environment:
+      DEMO_SERVICE: assets
+      CHRIS_USERS_URL: http://fixture:8010
+      CHRIS_INCIDENTS_URL: http://fixture:8010
+  threats:
+    <<: *demo
+    environment:
+      DEMO_SERVICE: threats
+      CHRIS_USERS_URL: http://fixture:8010
+      CHRIS_INCIDENTS_URL: http://fixture:8010
+  reports:
+    <<: *demo
+    environment:
+      DEMO_SERVICE: reports
+      CHRIS_USERS_URL: http://fixture:8010
+      CHRIS_INCIDENTS_URL: http://fixture:8010
+  fixture:
+    image: chris-assets:2.0.0
+    volumes:
+      - ./tools/chris/sprint2_demo.py:/app/sprint2_demo.py:ro
+    environment:
+      CHRIS_DATABASE_URL: ${CHRIS_DATABASE_URL:?required}
+      CHRIS_JWT_VERIFICATION_KEY: ${CHRIS_JWT_VERIFICATION_KEY:?required}
+      CHRIS_SERVICE_TOKENS: ${CHRIS_SERVICE_TOKENS:?required}
+    command: [uvicorn, sprint2_demo:fixture, --host, "0.0.0.0", --port, "8010"]

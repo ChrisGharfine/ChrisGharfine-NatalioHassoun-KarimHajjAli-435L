@@ -1,6 +1,7 @@
 import ipaddress
 import re
 from enum import StrEnum
+from functools import lru_cache
 from typing import Annotated
 
 import idna
@@ -22,6 +23,11 @@ class ThreatType(StrEnum):
 ThreatValue = Annotated[str, StringConstraints(min_length=1, max_length=512)]
 
 
+@lru_cache(maxsize=1024)
+def _ascii_domain(value: str) -> str:
+    return idna.encode(value, uts46=True, std3_rules=True).decode().lower()
+
+
 def normalize_indicator(kind: ThreatType, value: str) -> str:
     value = value.strip()
     if kind == ThreatType.IP_ADDRESS:
@@ -32,7 +38,7 @@ def normalize_indicator(kind: ThreatType, value: str) -> str:
         if value.endswith(".."):
             raise ValueError("Invalid domain indicator")
         try:
-            value = idna.encode(value.removesuffix("."), uts46=True, std3_rules=True).decode().lower()
+            value = _ascii_domain(value.removesuffix("."))
         except idna.IDNAError:
             raise ValueError("Invalid domain indicator") from None
         labels = value.split(".")
@@ -67,6 +73,13 @@ class ThreatUpdate(UpdateModel):
     @model_validator(mode="after")
     def nonempty_update(self):
         return self.check_update(self)
+
+
+class Recommendation(InputModel):
+    threat_id: PositiveId
+    priority: Severity
+    action: str
+    rationale: str
 
 
 class ThreatRead(ThreatCreate):

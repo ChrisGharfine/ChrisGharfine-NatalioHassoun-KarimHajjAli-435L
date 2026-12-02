@@ -19,6 +19,8 @@ permission; the service fails closed.
 
 import requests
 
+from resilience.circuit_breaker import CircuitOpenError, guarded_request
+
 import config
 import constants
 
@@ -67,8 +69,8 @@ def verify_current_identity(user_jwt, calling_service):
     url = "%s/internal/identity/verify" % config.USERS_BASE_URL.rstrip("/")
 
     try:
-        response = requests.post(
-            url,
+        response = guarded_request(
+            "users", "POST", url,
             headers={
                 "Authorization": "Bearer %s" % user_jwt,
                 "X-Service-Name": calling_service,
@@ -77,6 +79,9 @@ def verify_current_identity(user_jwt, calling_service):
             timeout=config.HTTP_TIMEOUT_SECONDS,
             allow_redirects=False,
         )
+    except CircuitOpenError:
+        raise IdentityUnavailable(
+            "The identity service is temporarily unavailable (circuit open)")
     except requests.Timeout:
         raise IdentityUnavailable(
             "The identity service did not respond in time")
@@ -162,8 +167,8 @@ def lookup_user(user_id, calling_service):
                                     int(user_id))
 
     try:
-        response = requests.get(
-            url,
+        response = guarded_request(
+            "users", "GET", url,
             headers={
                 "X-Service-Name": calling_service,
                 "X-Service-Key": config.my_service_key(calling_service),
@@ -171,6 +176,9 @@ def lookup_user(user_id, calling_service):
             timeout=config.HTTP_TIMEOUT_SECONDS,
             allow_redirects=False,
         )
+    except CircuitOpenError:
+        raise IdentityUnavailable(
+            "The users service is temporarily unavailable (circuit open)")
     except requests.Timeout:
         raise IdentityUnavailable("The users service did not respond in time")
     except requests.RequestException:

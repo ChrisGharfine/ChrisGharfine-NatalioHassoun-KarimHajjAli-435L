@@ -1,0 +1,122 @@
+# Docker Compose for Karim Hajj Ali's services (Sprint II, requirement 3).
+#
+#   docker compose -f karim/docker-compose.yml up -d --build
+#
+# What runs here:
+#   incidents        Service 3, host port 8003
+#   vulnerabilities  Service 7, host port 8007
+#   notifications    Service 8, host port 8008
+#   karim-worker     delivers my outboxes (audit, notifications, provider)
+#   mock-provider    stand-in email/SMS provider, host port 8090
+#
+# My services keep their data in the team PostgreSQL database, the same one
+# Natalio's and Chris's services use, because my tables have foreign keys to
+# their users and assets tables. Its address comes from karim/.env.docker.
+# Anyone without the team database can start a local one with:
+#
+#   docker compose -f karim/docker-compose.yml --profile standalone up -d postgres
+#
+# All containers join the named network "sirms-net". When Natalio and Chris
+# containerize their services, they join the same network by name, and my
+# services reach them by container name without anyone editing this file.
+#
+# Secrets live only in karim/.env.docker, which is generated locally by
+# karim/docker/make_docker_env.py and ignored by git.
+
+name: karim-sirms
+
+x-karim-service: &karim-service
+  env_file: .env.docker
+  restart: unless-stopped
+  networks: [sirms]
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+
+  incidents:
+    <<: *karim-service
+    build:
+      context: ..
+      dockerfile: karim/incidents/Dockerfile
+    image: karim/incidents-service:2.0.0
+    container_name: karim-incidents
+    ports: ["8003:8003"]
+
+  vulnerabilities:
+    <<: *karim-service
+    build:
+      context: ..
+      dockerfile: karim/vulnerabilities/Dockerfile
+    image: karim/vulnerabilities-service:2.0.0
+    container_name: karim-vulnerabilities
+    ports: ["8007:8007"]
+
+  notifications:
+    <<: *karim-service
+    build:
+      context: ..
+      dockerfile: karim/notifications/Dockerfile
+    image: karim/notifications-service:2.0.0
+    container_name: karim-notifications
+    ports: ["8008:8008"]
+    depends_on:
+      mock-provider:
+        condition: service_started
+
+  karim-worker:
+    <<: *karim-service
+    image: karim/notifications-service:2.0.0
+    container_name: karim-worker
+    command: ["python", "worker.py"]
+    healthcheck:
+      disable: true
+    depends_on:
+      notifications:
+        condition: service_healthy
+
+  mock-provider:
+    build:
+      context: ..
+      dockerfile: karim/mock_provider/Dockerfile
+    image: karim/mock-provider:1.0.0
+    container_name: karim-mock-provider
+    env_file: .env.docker
+    restart: unless-stopped
+    networks: [sirms]
+    ports: ["8090:8090"]
+    volumes:
+      # Received messages survive container restarts and removal.
+      - provider-data:/data
+
+  # One-off: apply my migrations. Run with
+  #   docker compose -f karim/docker-compose.yml run --rm karim-migrate
+  karim-migrate:
+    <<: *karim-service
+    image: karim/notifications-service:2.0.0
+    command: ["python", "migrate.py"]
+    restart: "no"
+    profiles: ["tools"]
+
+  # Only for running without the team database (see the note at the top).
+  postgres:
+    image: postgres:17
+    container_name: karim-standalone-postgres
+    environment:
+      POSTGRES_PASSWORD: ${STANDALONE_POSTGRES_PASSWORD:-}
+      POSTGRES_DB: security_incidents
+    ports: ["5433:5432"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [sirms]
+    profiles: ["standalone"]
+
+networks:
+  sirms:
+    name: sirms-net
+
+volumes:
+  provider-data:
+    name: karim-provider-data
+  postgres-data:
+    name: karim-standalone-pgdata

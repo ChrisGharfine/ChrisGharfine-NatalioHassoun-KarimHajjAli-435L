@@ -1,0 +1,48 @@
+name: natalio-sprint2
+x-app: &app
+  env_file: ${NATALIO_ENV_FILE:-.env.team}
+  environment: &env
+    DATABASE_URL: ${NATALIO_DATABASE_URL:?Set the PostgreSQL container URL}
+    USERS_URL: http://users:8001
+    LOGS_URL: http://logs:8005
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: security
+      POSTGRES_DB: natalio
+      POSTGRES_PASSWORD: ${NATALIO_DB_PASSWORD:?Set a database password}
+    volumes: [natalio_pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U security -d natalio"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *app
+    build: {context: ., dockerfile: natalio/users/Dockerfile}
+    depends_on:
+      db: {condition: service_healthy}
+    command: [python, -m, security_backend, migrate]
+  users:
+    <<: *app
+    build: {context: ., dockerfile: natalio/users/Dockerfile}
+    ports: ["127.0.0.1:8001:8001"]
+  logs:
+    <<: *app
+    environment:
+      <<: *env
+      SENTRY_DSN: http://coursework@collector:8080/1
+    build: {context: ., dockerfile: natalio/logs/Dockerfile}
+    ports: ["127.0.0.1:8005:8005"]
+  playbooks:
+    <<: *app
+    build: {context: ., dockerfile: natalio/playbooks/Dockerfile}
+    ports: ["127.0.0.1:8009:8009"]
+  collector:
+    build: {context: ., dockerfile: natalio/logs/Dockerfile}
+    command: [gunicorn, --bind, "0.0.0.0:8080", "collector:app"]
+volumes:
+  natalio_pg:

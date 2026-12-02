@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Identity, String
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Identity, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from services.chris_support.database import Base
@@ -7,6 +7,7 @@ from services.chris_support.database import Base
 class Asset(Base):
     __tablename__ = "assets"
     __table_args__ = (
+        Index("ix_assets_status_id", "status", "id"),
         CheckConstraint("length(trim(name)) > 0", name="name_not_blank"),
         CheckConstraint("length(trim(department)) > 0", name="department_not_blank"),
         CheckConstraint("owner_id > 0", name="positive_owner"),

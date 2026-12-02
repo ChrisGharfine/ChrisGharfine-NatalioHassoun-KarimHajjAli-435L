@@ -21,6 +21,7 @@ from outbox.audit_outbox import (
     queue_audit_event,
 )
 from outbox.notification_outbox import queue_notification
+from resilience.rate_limit import rate_limited
 from security.guard import current_user, error, require_role
 from security.identity import IdentityUnavailable, is_assignable, lookup_user
 from serialization import utc_now
@@ -50,6 +51,7 @@ _ALERT_SEVERITIES = ("High", "Critical")
 # Route owner: Karim Hajj Ali
 @vulnerabilities_bp.route("/vulnerabilities", methods=["POST"])
 @require_role(constants.ROLE_ADMIN)
+@rate_limited("vulnerability_create")
 def api_create_vulnerability():
     """Register a newly discovered vulnerability against an asset.
 
@@ -222,11 +224,43 @@ def api_update_vulnerability(vulnerability_id):
     body = request.get_json(silent=True) or {}
     caller = current_user()
 
-    existing = get_vulnerability_by_id(vulnerability_id)
-    if existing is None:
-        return error("No vulnerability with id %s exists" % vulnerability_id,
-                     404)
+    # Sprint II optimization: the existence check, the update and the audit
+    # event now share one connection and one transaction. Before, the check
+    # used its own connection, which profiling showed was most of the cost
+    # of a PUT. Locking the row also means two concurrent status changes
+    # can no longer both pass the workflow check against the same old state.
+    with db.transaction() as cur:
+        cur.execute(_LOCK_VULNERABILITY_SQL, (vulnerability_id,))
+        existing = cur.fetchone()
+        if existing is None:
+            return error("No vulnerability with id %s exists"
+                         % vulnerability_id, 404)
+        return _apply_vulnerability_update(cur, caller, vulnerability_id,
+                                           existing, body)
 
+
+_LOCK_VULNERABILITY_SQL = ("SELECT status, resolution_date FROM "
+                           "vulnerabilities WHERE vulnerability_id = %s "
+                           "FOR UPDATE")
+
+
+def _apply_vulnerability_update(cur, caller, vulnerability_id, existing,
+                                body):
+    """Validate an update body and apply it inside the caller's transaction.
+
+    :param cur: Open cursor holding the row lock.
+    :type cur: psycopg.Cursor
+    :param caller: The authenticated user.
+    :type caller: dict
+    :param vulnerability_id: The vulnerability being changed.
+    :type vulnerability_id: int
+    :param existing: Its current ``status`` and ``resolution_date``.
+    :type existing: dict
+    :param body: The parsed request body.
+    :type body: dict
+    :return: ``200`` with the updated record, or ``400``.
+    :rtype: flask.Response
+    """
     fields = {}
 
     if "description" in body:
@@ -271,17 +305,16 @@ def api_update_vulnerability(vulnerability_id):
                      "description, severity, status, cvss_score, "
                      "resolution_date.", 400)
 
-    with db.transaction() as cur:
-        updated = update_vulnerability(cur, vulnerability_id, fields)
-        queue_audit_event(
-            source_service=SERVICE,
-            user_id=caller["id"],
-            action=ACTION_VULNERABILITY_UPDATED,
-            description="Vulnerability %s updated. Fields changed: %s"
-                        % (vulnerability_id, ", ".join(sorted(fields))),
-            severity="Information",
-            related_service=SERVICE,
-            cursor=cur)
+    updated = update_vulnerability(cur, vulnerability_id, fields)
+    queue_audit_event(
+        source_service=SERVICE,
+        user_id=caller["id"],
+        action=ACTION_VULNERABILITY_UPDATED,
+        description="Vulnerability %s updated. Fields changed: %s"
+                    % (vulnerability_id, ", ".join(sorted(fields))),
+        severity="Information",
+        related_service=SERVICE,
+        cursor=cur)
 
     return jsonify({
         "status": "success",
@@ -299,6 +332,7 @@ def api_update_vulnerability(vulnerability_id):
 @vulnerabilities_bp.route("/vulnerabilities/search", methods=["GET"])
 @require_role(constants.ROLE_ADMIN, constants.ROLE_ANALYST,
               constants.ROLE_AUDITOR)
+@rate_limited("search")
 def api_search_vulnerabilities():
     """Search vulnerabilities by CVE, severity, asset and status.
 

@@ -30,9 +30,9 @@ def create_app(service_name: str, *, settings: Settings | None = None,
             engine.dispose()
 
     app = FastAPI(
-        title=f"{service_name.title()} Service - Chris Gharfine", version="1.1.0",
+        title=f"{service_name.title()} Service - Chris Gharfine", version="2.0.0",
         lifespan=lifespan,
-        description="Sprint I service implementing team-integration-v1.0.0 with the coordinated v1.1 named routes and errors.",
+        description="Chris Gharfine's Sprint II service with the team v1.1 API contracts.",
         openapi_url=settings.api_prefix + "/openapi.json", docs_url=settings.api_prefix + "/docs",
         redoc_url=settings.api_prefix + "/redoc",
         swagger_ui_oauth2_redirect_url=settings.api_prefix + "/docs/oauth2-redirect",

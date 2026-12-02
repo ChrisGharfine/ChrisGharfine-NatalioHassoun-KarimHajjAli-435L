@@ -171,3 +171,62 @@ OUTBOX_MAX_BACKOFF_SECONDS = int(
 
 #: Seconds the worker sleeps between passes when running continuously.
 WORKER_POLL_SECONDS = float(os.environ.get("KARIM_WORKER_POLL_SECONDS", "5"))
+
+
+# ---------------------------------------------------------------------------
+# Sprint II: running in containers
+# ---------------------------------------------------------------------------
+
+#: Address the services listen on. 127.0.0.1 for local runs; the Docker
+#: images set 0.0.0.0 so the port mapping can reach them.
+BIND_HOST = os.environ.get("KARIM_BIND_HOST", "127.0.0.1")
+
+#: Registers an admin-only route that raises on purpose, so a 500 response
+#: can be demonstrated safely. Off unless explicitly switched on.
+ENABLE_FAULT_ROUTE = os.environ.get("KARIM_ENABLE_FAULT_ROUTE", "0") == "1"
+
+
+# ---------------------------------------------------------------------------
+# Sprint II: circuit breaker (enhancement 1)
+# ---------------------------------------------------------------------------
+
+#: Consecutive failures that open a dependency's circuit.
+BREAKER_FAILURE_THRESHOLD = int(
+    os.environ.get("KARIM_BREAKER_FAILURE_THRESHOLD", "3"))
+
+#: Seconds an open circuit waits before letting one trial call through.
+BREAKER_RESET_SECONDS = float(
+    os.environ.get("KARIM_BREAKER_RESET_SECONDS", "20"))
+
+
+# ---------------------------------------------------------------------------
+# Sprint II: third-party notification provider (enhancement 3)
+# ---------------------------------------------------------------------------
+
+#: Base URL of the email/SMS provider. Empty disables external delivery.
+PROVIDER_URL = os.environ.get("KARIM_PROVIDER_URL", "").rstrip("/")
+
+#: Severities that are also pushed to the provider, not just stored.
+PROVIDER_SEVERITIES = tuple(
+    s.strip() for s in
+    os.environ.get("KARIM_PROVIDER_SEVERITIES", "High,Critical").split(",")
+    if s.strip())
+
+#: Attempts before a delivery is marked failed for good.
+PROVIDER_MAX_ATTEMPTS = int(os.environ.get("KARIM_PROVIDER_MAX_ATTEMPTS", "5"))
+
+
+def provider_api_key():
+    """Return the provider credential.
+
+    Read on every call rather than at import time, so the key can be
+    replaced by updating the environment and restarting, without a rebuild.
+
+    :raises RuntimeError: If the key is not configured.
+    :return: The API key.
+    :rtype: str
+    """
+    key = os.environ.get("KARIM_PROVIDER_API_KEY")
+    if not key:
+        raise RuntimeError("KARIM_PROVIDER_API_KEY is not set")
+    return key

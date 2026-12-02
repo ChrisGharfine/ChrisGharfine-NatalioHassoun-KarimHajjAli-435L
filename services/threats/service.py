@@ -1,6 +1,16 @@
 from services.chris_support.repository import Repository
 
 from .models import Threat
+from .schemas import Recommendation, ThreatType
+
+
+RESPONSE_ACTIONS = {
+    ThreatType.DOMAIN: "Review DNS and proxy records for matching connections.",
+    ThreatType.IP_ADDRESS: "Review network flow records for matching peers.",
+    ThreatType.FILE_HASH: "Check endpoint telemetry for matching file hashes.",
+    ThreatType.MALWARE_SIGNATURE: "Review endpoint detections matching the signature.",
+    ThreatType.OTHER: "Correlate the indicator with recent security events.",
+}
 
 
 class ThreatService:
@@ -33,3 +43,10 @@ class ThreatService:
             else:
                 conditions.append(column == value)
         return self.repository.all(*conditions)
+
+    def recommendation(self, identifier):
+        threat = self.repository.get(identifier)
+        urgency = "Escalate to incident response now." if threat.severity in {"high", "critical"} else "Queue for analyst review."
+        return Recommendation(threat_id=threat.id, priority=threat.severity,
+                              action=f"{urgency} {RESPONSE_ACTIONS[threat.threat_type]}",
+                              rationale=f"Recorded severity is {threat.severity} and indicator type is {threat.threat_type}.")

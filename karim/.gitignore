@@ -1,0 +1,11 @@
+# Build and run artifacts of my Sprint II tooling. Nothing here is source.
+*/staging/
+*/target/
+mock_provider/data/
+profiling/results/
+.env
+.env.*
+.coverage
+.pybuilder/
+.pytest_cache/
+*.pyb.log

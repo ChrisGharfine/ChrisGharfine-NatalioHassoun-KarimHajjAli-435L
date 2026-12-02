@@ -16,6 +16,7 @@ import hashlib
 import json
 
 import db
+from outbox.provider_outbox import queue_delivery
 from serialization import jsonify_row, jsonify_rows, utc_now
 
 _NOTIFICATION_COLUMNS = """
@@ -106,6 +107,10 @@ def create_notification_with_receipt(event_id, source_service, digest, row):
             related_service="notifications",
             cursor=cur)
 
+        # Sprint II: High and Critical alerts also go to the external
+        # provider. Queued in the same transaction so it can never be lost.
+        queue_delivery(cur, notification)
+
     return notification
 
 
@@ -134,7 +139,9 @@ def insert_notification(cursor, row):
         "RETURNING " + _NOTIFICATION_COLUMNS,
         (row["user_id"], row["title"], row["message"],
          row["notification_type"], row["severity_level"], utc_now()))
-    return jsonify_row(cursor.fetchone())
+    notification = jsonify_row(cursor.fetchone())
+    queue_delivery(cursor, notification)
+    return notification
 
 
 def get_notification_by_id(notification_id):

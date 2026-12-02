@@ -111,6 +111,8 @@ def delete_user(user_id):
     if user_id == g.actor["id"]:
         raise APIError(409, "SELF_DELETE", "Administrators cannot delete their own account.")
     user = find_user(user_id)
+    from .mfa import verify
+    verify(request.headers.get("X-MFA-Code"))
     user.deleted_at, user.account_status = v.utcnow(), "inactive"
     record_event(g.db, "user_deleted", f"Deleted user {user.id}; retained historical references.", g.actor["id"])
     return success({"id": user.id, "deleted": True, "deletion_mode": "soft"}, commit=True)
@@ -159,3 +161,21 @@ def reference_user(user_id):
     # Minimal data for FK validation, including historical users; never credentials.
     return success({"id": user.id, "role": user.role, "account_status": user.account_status,
                     "deleted": user.deleted_at is not None})
+
+
+@bp.post("/users/mfa/enroll")
+@protected(ADMIN)
+def enroll_mfa():
+    from .mfa import enroll
+    data = v.body(("password",), ("password",))
+    return success({"provisioning_uri": enroll(data["password"])}, 201)
+
+
+@bp.post("/users/mfa/confirm")
+@protected(ADMIN)
+def confirm_mfa():
+    from .mfa import verify
+    data = v.body(("code",), ("code",))
+    verify(data["code"], activating=True)
+    g.db.commit()
+    return success({"enabled": True})

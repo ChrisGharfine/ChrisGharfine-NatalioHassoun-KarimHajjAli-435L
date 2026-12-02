@@ -1,0 +1,80 @@
+name: Natalio Sprint II verification
+on:
+  push:
+    branches: [natalio-sprint2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tools
+        run: python -m pip install -r natalio/requirements.txt
+      - name: Build, package and test three services
+        run: |
+          set -eo pipefail
+          mkdir -p evidence
+          for s in users logs playbooks; do
+            make -C natalio/$s build test | tee evidence/$s-build-tests.txt
+            unzip -l natalio/$s/target/$s-2.0.0.zip >> evidence/$s-build-tests.txt
+          done
+      - name: Compare the same workload on Sprint I and Sprint II
+        run: |
+          set -eo pipefail
+          git worktree add --detach "$RUNNER_TEMP/natalio-base" 86f99be
+          for s in users logs playbooks; do
+            NATALIO_PROFILE_ROOT="$RUNNER_TEMP/natalio-base" python natalio/profile_service.py $s | tee evidence/$s-before.txt
+            python natalio/profile_service.py $s | tee evidence/$s-after.txt
+          done
+      - name: Measure coverage on the original and extended PostgreSQL suites
+        run: |
+          set -eo pipefail
+          pass=$(python -c 'import secrets; print(secrets.token_hex(24))')
+          echo "::add-mask::$pass"
+          docker run -d --name natalio-test-db -p 127.0.0.1:55439:5432 -e POSTGRES_PASSWORD="$pass" -e POSTGRES_DB=natalio_test postgres:17
+          for i in {1..30}; do docker exec natalio-test-db pg_isready -U postgres && break || sleep 1; done
+          export TEST_DATABASE_URL="postgresql+psycopg://postgres:$pass@127.0.0.1:55439/natalio_test"
+          here="$PWD"
+          (cd "$RUNNER_TEMP/natalio-base" && python -m pytest tests/test_integration.py tests/test_team_v1.py -ra --cov=security_backend --cov-report=term-missing) | tee evidence/regression-before.txt
+          python -m pytest tests/test_integration.py tests/test_team_v1.py natalio/tests -ra --cov=security_backend --cov-report=term-missing | tee evidence/regression-after.txt
+      - name: Build and exercise the live PostgreSQL stack
+        run: |
+          set -eo pipefail
+          python natalio/init_demo.py
+          dc=(docker compose --env-file .env.natalio -f compose.natalio.sprint2.yaml)
+          "${dc[@]}" up -d --build 2>&1 | tee evidence/docker-build.txt
+          for port in 8001 8005 8009; do
+            curl --fail --retry 25 --retry-all-errors --retry-delay 1 "http://localhost:$port/api/natalio-hassoun/health"
+          done
+          "${dc[@]}" ps | tee evidence/container-status.txt
+          "${dc[@]}" run --rm users python -m security_backend create-admin
+          "${dc[@]}" cp natalio/live_demo.py users:/tmp/live_demo.py
+          "${dc[@]}" exec -T users python /tmp/live_demo.py | tee evidence/http-demo.txt
+          "${dc[@]}" logs collector > evidence/runtime-events.txt
+          grep -q 'demonstration_fault' evidence/runtime-events.txt
+          if grep -q 'synthetic-canary' evidence/runtime-events.txt; then exit 1; fi
+          "${dc[@]}" stop db
+          for port in 8001 8005 8009; do
+            code=$(curl -s -o evidence/outage-$port.json -w '%{http_code}' "http://localhost:$port/api/natalio-hassoun/health")
+            echo "$port returned $code" | tee -a evidence/http-demo.txt
+            test "$code" = 503
+          done
+          "${dc[@]}" start db
+          "${dc[@]}" restart users logs playbooks
+          for port in 8001 8005 8009; do
+            curl --fail --retry 25 --retry-all-errors --retry-delay 1 "http://localhost:$port/api/natalio-hassoun/health"
+          done
+          "${dc[@]}" ps >> evidence/container-status.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: natalio-sprint2-execution
+          path: evidence/
