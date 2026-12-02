@@ -127,11 +127,29 @@ def test_profile_ownership_update_and_missing_user(api):
     assert api.request("users", "DELETE", f"/users/{other['id']}", token).status_code == 403
 
 
-def test_soft_user_deletion_preserves_foreign_keys_and_revokes_access(api):
+@pytest.fixture
+def enrolled_admin(api, monkeypatch):
+    """Seed a distinct confirmed authenticator in this disposable test schema."""
+    import pyotp
+    from cryptography.fernet import Fernet
+    key = Fernet.generate_key()
+    monkeypatch.setenv("NATALIO_MFA_KEY", key.decode())
+    actor, token = api.new_user(ADMIN)
+    seed = pyotp.random_base32()
+    with api.apps["users"].extensions["session_factory"]() as db:
+        db.execute(text("INSERT INTO natalio_admin_mfa(user_id,encrypted_seed,enabled) VALUES (:id,:seed,TRUE)"),
+                   {"id": actor["id"], "seed": Fernet(key).encrypt(seed.encode()).decode()})
+        db.commit()
+    return token, pyotp.TOTP(seed)
+
+
+def test_soft_user_deletion_preserves_foreign_keys_and_revokes_access(api, enrolled_admin):
     user, token = api.new_user(ADMIN)
     playbook = data(api.request("playbooks", "POST", "/playbooks", token, json={
         "name": "Historical", "description": "Retain", "incident_category": "Other", "severity": "Low"}), 201)
-    data(api.request("users", "DELETE", f"/users/{user['id']}", api.admin_token))
+    token_mfa, authenticator = enrolled_admin
+    data(api.request("users", "DELETE", f"/users/{user['id']}", token_mfa,
+                     headers={"X-MFA-Code": authenticator.now()}))
     assert api.request("users", "GET", "/users/" + user["username"], api.admin_token).status_code == 404
     assert api.request("playbooks", "GET", "/playbooks", token).status_code == 401
     assert data(api.request("playbooks", "GET", f"/playbooks/{playbook['id']}", api.admin_token))["created_by"] == user["id"]
@@ -297,7 +315,7 @@ def test_duplicate_email_invalid_json_and_parameterized_lookup(api):
     assert data(response) == []
 
 
-def test_assignment_rejects_disabled_users_and_preserves_deleted_assignee(api):
+def test_assignment_rejects_disabled_users_and_preserves_deleted_assignee(api, enrolled_admin):
     user, _ = api.new_user(ANALYST)
     book = api.playbook()
     action = data(api.request("playbooks", "POST", f"/playbooks/{book['id']}/actions", api.admin_token,
@@ -305,7 +323,9 @@ def test_assignment_rejects_disabled_users_and_preserves_deleted_assignee(api):
     data(api.request("users", "PUT", f"/users/{user['id']}/status", api.admin_token, json={"account_status": "inactive"}))
     assert api.request("playbooks", "POST", f"/playbooks/{book['id']}/actions", api.admin_token,
                        json={"description": "Inactive", "step_number": 2, "assigned_user_id": user["id"]}).status_code == 400
-    data(api.request("users", "DELETE", f"/users/{user['id']}", api.admin_token))
+    token_mfa, authenticator = enrolled_admin
+    data(api.request("users", "DELETE", f"/users/{user['id']}", token_mfa,
+                     headers={"X-MFA-Code": authenticator.now()}))
     result = data(api.request("playbooks", "GET", f"/playbooks/{book['id']}", api.admin_token))
     assert result["actions"][0]["assigned_user_id"] == user["id"]
     assert result["actions"][0]["history"][0]["current"]["assigned_user_id"] == user["id"]

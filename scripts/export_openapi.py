@@ -37,6 +37,10 @@ SCHEMAS = {
     "Registration": obj({"full_name": string(255), "username": string(64), "email": string(254, format="email"),
                          "password": string(128, minLength=12, format="password"), "department": string(255), "role": string(enum=ROLES)},
                         ("full_name", "username", "email", "password", "department", "role"), additionalProperties=False),
+    "MfaPassword": obj({"password": string(128, format="password")}, ("password",)),
+    "MfaEnrollment": obj({"provisioning_uri": string()}, ("provisioning_uri",)),
+    "MfaCode": obj({"code": string(6, pattern="^[0-9]{6}$")}, ("code",)),
+    "MfaConfirmation": obj({"enabled": {"type":"boolean"}}, ("enabled",)),
     "Login": obj({"identifier": string(254), "password": string(128, format="password")}, ("identifier", "password"), additionalProperties=False),
     "LoginResult": obj({"access_token": string(), "token_type": {"type": "string", "enum": ["Bearer"]},
                         "expires_in": {"type": "integer", "enum": [1800]}, "user": ref("User")}),
@@ -60,6 +64,8 @@ SCHEMAS["Action"] = obj({**SCHEMAS["ActionInput"]["properties"], "id": ID, "play
                          "status": string(enum=ACTION_STATUSES), "completion_date": {**TIME, "nullable": True}})
 SCHEMAS["History"] = obj({"id": ID, "action_id": ID, "changed_by": ID, "previous": {"type": "object", "nullable": True},
                           "current": {"type": "object"}, "timestamp": TIME})
+SCHEMAS["PlaybookSummary"] = obj({**SCHEMAS["Playbook"]["properties"],
+    "action_summary": obj({s: {"type": "integer", "minimum": 0} for s in ACTION_STATUSES}, ACTION_STATUSES)})
 SCHEMAS["PlaybookDetail"] = copy.deepcopy(SCHEMAS["Playbook"])
 SCHEMAS["PlaybookDetail"]["properties"]["actions"] = {"type": "array", "items": {"allOf": [ref("Action"), obj({"history": {"type": "array", "items": ref("History")}})]}}
 SCHEMAS["LogReceipt"] = obj({"event_id": string(format="uuid"), "duplicate": {"type": "boolean"},
@@ -67,7 +73,7 @@ SCHEMAS["LogReceipt"] = obj({"event_id": string(format="uuid"), "duplicate": {"t
 
 
 def build(service, port):
-    document = {"openapi": "3.0.3", "info": {"title": f"Natalio Hassoun — {service.title()}", "version": "team-integration-v1.0.0",
+    document = {"openapi": "3.0.3", "info": {"title": f"Natalio Hassoun — {service.title()}", "version": "natalio-sprint2",
                  "description": "Owned API contract. See API.md and INTEGRATION.md for permissions, workflow and retry semantics. Examples are not captured execution evidence."},
                 "servers": [{"url": f"http://127.0.0.1:{port}/api/natalio-hassoun"}], "paths": {},
                 "components": {"schemas": SCHEMAS, "securitySchemes": {
@@ -91,6 +97,10 @@ def build(service, port):
         parameters = [{"name": name, "in": "path", "required": True, "schema": string() if name == "username" else ID}
                       for name in ("id", "username", "user_id") if "{" + name + "}" in path]
         parameters += [{"name": name, "in": "query", "schema": ID if name == "user_id" else string()} for name in query]
+        if (method == "DELETE" and path == "/users/{id}") or path == "/users/mfa/confirm":
+            operation["responses"]["429"] = {"description": "Too many verification attempts."}
+        if method == "DELETE" and path == "/users/{id}":
+            parameters.append({"name":"X-MFA-Code", "in":"header", "required":True, "schema":string(6, pattern="^[0-9]{6}$")})
         if path == "/internal/logs":
             parameters.append({"name": "Idempotency-Key", "in": "header", "required": True, "schema": string(format="uuid")})
             operation["responses"]["200"] = copy.deepcopy(operation["responses"][str(code)])
@@ -102,6 +112,8 @@ def build(service, port):
     SCHEMAS["Health"] = obj({"service": string()})
     add("GET", "/health", "Public service/database health", "Health", auth="public")
     if service == "users":
+        add("POST", "/users/mfa/enroll", "Enroll administrator authenticator with current password", "MfaEnrollment", "MfaPassword", 201)
+        add("POST", "/users/mfa/confirm", "Verify the first authenticator code", "MfaConfirmation", "MfaCode")
         add("POST", "/users/register", "Public employee registration; elevated roles require administrator", "User", "Registration", 201, "optional")
         add("POST", "/users/login", "Login with username or email; active accounts only", "LoginResult", "Login", auth="public")
         add("GET", "/users", "Administrator/auditor list nondeleted users", "User", many=True)
@@ -125,6 +137,8 @@ def build(service, port):
         add("POST", "/playbooks", "Administrator create", "Playbook", "PlaybookInput", 201)
         add("GET", "/playbooks", "Administrator/analyst/auditor list", "Playbook", many=True)
         add("GET", "/playbooks/{id}", "Administrator/analyst/auditor ordered actions and history", "PlaybookDetail")
+        add("GET", "/v1/playbooks/{id}", "Ordered actions and history", "PlaybookDetail")
+        add("GET", "/v2/playbooks/{id}", "Action counts by status", "PlaybookSummary")
         add("DELETE", "/playbooks/{id}", "Administrator soft-delete preserving execution history", "Deletion")
         add("POST", "/playbooks/{id}/actions", "Administrator/analyst add positive unique step", "Action", "ActionInput", 201)
         add("PUT", "/actions/{id}/status", "Administrator/analyst status, assignment and completion update", "Action", "ActionUpdate")

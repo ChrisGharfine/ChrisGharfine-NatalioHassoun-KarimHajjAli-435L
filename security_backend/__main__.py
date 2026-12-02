@@ -19,7 +19,7 @@ def migrate(app):
     directory = Path(__file__).resolve().parent.parent / "database"
     with app.extensions["engine"].begin() as connection:
         connection.execute(text("SELECT pg_advisory_xact_lock(4351001)"))
-        for filename in ("001_student1.sql", "002_team_v1.sql"):
+        for filename in ("001_student1.sql", "002_team_v1.sql", "003_admin_mfa.sql"):
             connection.exec_driver_sql((directory / filename).read_text(encoding="utf-8"))
     print("Student 1 migration applied (repeatable; existing records retained).")
 

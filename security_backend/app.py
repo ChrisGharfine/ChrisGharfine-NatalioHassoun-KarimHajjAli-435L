@@ -68,6 +68,9 @@ def create_app(service, overrides=None):
                            connect_args={"connect_timeout": 3})
     app.extensions["engine"] = engine
     app.extensions["session_factory"] = sessionmaker(engine, expire_on_commit=False)
+    if service == "logs":
+        from .tracking import configure
+        configure(app)
     jwt = JWTManager(app)
 
     @app.before_request
@@ -120,6 +123,12 @@ def create_app(service, overrides=None):
     def unexpected(error):
         # Deliberately avoid logging exception strings that could include SQL parameters.
         app.logger.error("Unhandled exception type: %s", type(error).__name__)
+        if "natalio_tracker" in app.extensions:
+            from .tracking import capture
+            try:
+                app.logger.error("Diagnostic event %s", capture(error))
+            except Exception:
+                app.logger.error("Error tracker unavailable")
         return handle_api_error(APIError(500, "INTERNAL_ERROR", "An unexpected error occurred."))
 
     @app.after_request
@@ -155,6 +164,14 @@ def create_app(service, overrides=None):
     from . import logs, playbooks, users
     app.register_blueprint({"users": users.bp, "logs": logs.bp, "playbooks": playbooks.bp}[service],
                            url_prefix=prefix)
+    if os.getenv("NATALIO_DEMO_FAULTS") == "1":
+        from .shared.auth import protected
+        from .shared.constants import ADMIN
+
+        @app.get(prefix + "/diagnostics/fault")
+        @protected(ADMIN)
+        def demonstration_fault():
+            raise RuntimeError("controlled failure: password=synthetic-canary")
     return app
 
 

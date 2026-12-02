@@ -36,9 +36,13 @@ def validate_payload(data):
     return payload
 
 
-def insert_event(session, payload, source, event_id):
+_NOT_LOADED = object()
+
+
+def insert_event(session, payload, source, event_id, receipt=_NOT_LOADED):
     fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    receipt = session.get(LogReceipt, event_id)
+    if receipt is _NOT_LOADED:
+        receipt = session.get(LogReceipt, event_id)
     if receipt:
         if receipt.source_service != source or receipt.payload_hash != fingerprint:
             raise APIError(409, "IDEMPOTENCY_CONFLICT", "The event ID was already used for a different event.")
@@ -65,7 +69,7 @@ def ingest():
     receipt = g.db.get(LogReceipt, event_id)
     if receipt is None and payload["user_id"] is not None:
         call_users(f"/internal/users/{payload['user_id']}")
-    log, created = insert_event(g.db, payload, source, event_id)
+    log, created = insert_event(g.db, payload, source, event_id, receipt)
     g.db.commit()
     return success({"event_id": event_id, "log": log.public() if log else None,
                     "duplicate": not created}, 201 if created else 200)
