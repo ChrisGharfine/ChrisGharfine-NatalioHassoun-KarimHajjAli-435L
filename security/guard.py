@@ -122,7 +122,7 @@ def require_role(*allowed_roles):
 
             token = bearer_token_from(request.headers)
             if token is None:
-                if not _record_denial(None, "no bearer token supplied"):
+                if not _record_denial(None, "no access token supplied"):
                     return error("Security event could not be recorded; "
                                  "request refused", 503)
                 return error(

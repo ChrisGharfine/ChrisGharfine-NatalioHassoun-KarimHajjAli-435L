@@ -30,6 +30,7 @@ from outbox.audit_outbox import (
     queue_audit_event,
 )
 from outbox.notification_outbox import queue_notification
+from resilience.rate_limit import rate_limited
 from security.guard import current_user, error, require_role
 from security.identity import IdentityUnavailable, is_assignable, lookup_user
 from services.incidents_db import (
@@ -57,6 +58,7 @@ WORKFLOW = IncidentWorkflow()
 # Route owner: Karim Hajj Ali
 @incidents_bp.route("/incidents", methods=["POST"])
 @require_role(constants.ROLE_ADMIN, constants.ROLE_EMPLOYEE)
+@rate_limited("incident_create")
 def api_create_incident():
     """Report a new cybersecurity incident.
 
@@ -200,6 +202,7 @@ def api_get_incident(incident_id):
 # Route owner: Karim Hajj Ali
 @incidents_bp.route("/incidents/<int:incident_id>/assign", methods=["PUT"])
 @require_role(constants.ROLE_ADMIN)
+@rate_limited("incident_assign")
 def api_assign_incident(incident_id):
     """Assign an incident to a security analyst.
 

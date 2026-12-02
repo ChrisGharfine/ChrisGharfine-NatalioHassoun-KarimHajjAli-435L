@@ -21,7 +21,7 @@ import sys
 import time
 
 import config
-from outbox import audit_outbox, notification_outbox
+from outbox import audit_outbox, notification_outbox, provider_outbox
 
 
 def show_status():
@@ -40,6 +40,9 @@ def show_status():
     print("%-16s %9d %9d %9d" % ("notifications", notifications["pending"],
                                  notifications["delivered"],
                                  notifications["permanent_error"]))
+    provider = provider_outbox.counts()
+    print("%-16s %9d %9d %9d" % ("provider", provider["pending"],
+                                 provider["sent"], provider["failed"]))
     print("-" * 48)
 
 
@@ -53,14 +56,20 @@ def flush_once(verbose=True):
     """
     audit = audit_outbox.deliver_pending()
     notifications = notification_outbox.deliver_pending()
+    # Runs after the notification outbox, so alerts created during this same
+    # pass are pushed to the provider straight away.
+    provider = provider_outbox.deliver_pending()
 
     if verbose and (audit["attempted"] or notifications["attempted"]):
         print("audit         attempted=%(attempted)d delivered=%(delivered)d "
               "retry=%(retry)d permanent=%(permanent)d" % audit)
         print("notifications attempted=%(attempted)d delivered=%(delivered)d "
               "retry=%(retry)d permanent=%(permanent)d" % notifications)
+    if verbose and provider["attempted"]:
+        print("provider      attempted=%(attempted)d sent=%(sent)d "
+              "retry=%(retry)d failed=%(failed)d" % provider)
 
-    return audit["delivered"] + notifications["delivered"]
+    return audit["delivered"] + notifications["delivered"] + provider["sent"]
 
 
 def run_forever():

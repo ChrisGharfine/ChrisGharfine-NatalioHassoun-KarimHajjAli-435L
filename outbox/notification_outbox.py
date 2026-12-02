@@ -18,6 +18,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+from resilience.circuit_breaker import CircuitOpenError, guarded_request
+
 import config
 import db
 from outbox.receipts import valid_receipt
@@ -193,8 +195,8 @@ def _post_notification(row):
     }
 
     try:
-        response = requests.post(
-            url,
+        response = guarded_request(
+            "notifications", "POST", url,
             json=payload,
             headers={
                 "X-Service-Name": source,
@@ -204,6 +206,8 @@ def _post_notification(row):
             timeout=config.HTTP_TIMEOUT_SECONDS,
             allow_redirects=False,
         )
+    except CircuitOpenError:
+        return "retry", "circuit open, skipped without calling"
     except requests.Timeout:
         return "retry", "timeout"
     except requests.RequestException:

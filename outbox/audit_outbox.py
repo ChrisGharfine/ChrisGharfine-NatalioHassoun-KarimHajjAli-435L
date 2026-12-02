@@ -24,6 +24,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+from resilience.circuit_breaker import CircuitOpenError, guarded_request
+
 import config
 import db
 from outbox.receipts import valid_receipt
@@ -210,8 +212,8 @@ def _post_event(row):
     }
 
     try:
-        response = requests.post(
-            url,
+        response = guarded_request(
+            "logs", "POST", url,
             json=payload,
             headers={
                 "X-Service-Name": source,
@@ -221,6 +223,8 @@ def _post_event(row):
             timeout=config.HTTP_TIMEOUT_SECONDS,
             allow_redirects=False,
         )
+    except CircuitOpenError:
+        return "retry", "circuit open, skipped without calling"
     except requests.Timeout:
         return "retry", "timeout"
     except requests.RequestException:
@@ -243,7 +247,30 @@ def _post_event(row):
         return "retry", "service credentials rejected (status %d)" % \
             response.status_code
 
+    if response.status_code in (400, 422):
+        # Logs looked at this exact payload and refused it. The payload is
+        # never changed after queuing, so retrying would fail forever. Stop
+        # and keep it visible, with Logs' reason, for someone to look at.
+        return "permanent", "rejected by Logs as invalid input (%d): %s" % (
+            response.status_code, _error_message(response))
+
     return "retry", "unexpected status %d" % response.status_code
+
+
+def _error_message(response):
+    """Pull Logs' short error message out of a rejection, if there is one.
+
+    :param response: The HTTP response.
+    :type response: requests.Response
+    :return: The message, trimmed, or ``""``.
+    :rtype: str
+    """
+    try:
+        body = response.json()
+    except ValueError:
+        return ""
+    message = body.get("message") if isinstance(body, dict) else None
+    return message[:200] if isinstance(message, str) else ""
 
 
 def _error_code(response):
