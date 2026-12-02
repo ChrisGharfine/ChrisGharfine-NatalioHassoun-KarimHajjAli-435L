@@ -20,6 +20,11 @@ class IncidentReport(BaseModel):
     incidents_by_status: dict[IncidentStatus, int]
 
 
+class IncidentWorkload(BaseModel):
+    by_status_and_severity: dict[IncidentStatus, dict[Severity, int]]
+    active_high_priority: int
+
+
 class AssetReport(BaseModel):
     total_assets: int
     critical_assets: int

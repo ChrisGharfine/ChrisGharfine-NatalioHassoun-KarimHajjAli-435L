@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from services.chris_support.auth import Principal, Role, allow
 from services.chris_support.database import get_session
 
-from .schemas import ThreatCreate, ThreatFilters, ThreatRead, ThreatUpdate
+from .schemas import Recommendation, ThreatCreate, ThreatFilters, ThreatRead, ThreatUpdate
 from .service import ThreatService
 
 router = APIRouter(prefix="/threats", tags=["threats"])
@@ -40,6 +40,11 @@ def get_threat(id: Id, actor: Reader, session: Db):
 @router.put("/{id}", response_model=ThreatRead)
 def update_threat(id: Id, data: ThreatUpdate, actor: Admin, session: Db):
     return ThreatService(session).update(id, data, actor)
+
+
+@router.get("/{id}/recommendation", response_model=Recommendation)
+def recommend_response(id: Id, actor: Reader, session: Db):
+    return ThreatService(session).recommendation(id)
 
 
 @router.delete("/{id}", status_code=204)

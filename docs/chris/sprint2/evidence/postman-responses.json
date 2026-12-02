@@ -1,0 +1,557 @@
+[
+  {
+    "operation": "Invalid input",
+    "method": "GET",
+    "host": [
+      "assets"
+    ],
+    "path": "/api/chris-gharfine/assets/search",
+    "query": [
+      {
+        "key": "status",
+        "value": "invalid"
+      }
+    ],
+    "input": null,
+    "status": 400,
+    "response": {
+      "status": "error",
+      "code": "INVALID_INPUT",
+      "message": "Request validation failed",
+      "details": [
+        {
+          "location": [
+            "query",
+            "status"
+          ],
+          "message": "Input should be 'active', 'inactive' or 'under_maintenance'",
+          "type": "enum"
+        }
+      ]
+    },
+    "assertions": [
+      "HTTP 400"
+    ]
+  },
+  {
+    "operation": "Missing credentials",
+    "method": "GET",
+    "host": [
+      "assets"
+    ],
+    "path": "/api/chris-gharfine/assets",
+    "query": [],
+    "input": null,
+    "status": 401,
+    "response": {
+      "status": "error",
+      "code": "AUTHENTICATION_REQUIRED",
+      "message": "Valid authentication is required"
+    },
+    "assertions": [
+      "HTTP 401"
+    ]
+  },
+  {
+    "operation": "Role denied",
+    "method": "GET",
+    "host": [
+      "assets"
+    ],
+    "path": "/api/chris-gharfine/assets",
+    "query": [],
+    "input": null,
+    "status": 403,
+    "response": {
+      "status": "error",
+      "code": "FORBIDDEN",
+      "message": "User does not have permission to perform this operation"
+    },
+    "assertions": [
+      "HTTP 403"
+    ]
+  },
+  {
+    "operation": "Missing resource",
+    "method": "GET",
+    "host": [
+      "assets"
+    ],
+    "path": "/api/chris-gharfine/assets/9000000000000000000",
+    "query": [],
+    "input": null,
+    "status": 404,
+    "response": {
+      "status": "error",
+      "code": "NOT_FOUND",
+      "message": "Asset not found"
+    },
+    "assertions": [
+      "HTTP 404"
+    ]
+  },
+  {
+    "operation": "Controlled server failure",
+    "method": "GET",
+    "host": [
+      "assets"
+    ],
+    "path": "/api/chris-gharfine/demo/fault",
+    "query": [],
+    "input": null,
+    "status": 500,
+    "response": {
+      "status": "error",
+      "code": "INTERNAL_ERROR",
+      "message": "An unexpected server error occurred"
+    },
+    "assertions": [
+      "HTTP 500"
+    ]
+  },
+  {
+    "operation": "Identity unavailable",
+    "method": "GET",
+    "host": [
+      "assets"
+    ],
+    "path": "/api/chris-gharfine/assets",
+    "query": [],
+    "input": null,
+    "status": 503,
+    "response": {
+      "status": "error",
+      "code": "SERVICE_UNAVAILABLE",
+      "message": "Users service is unavailable"
+    },
+    "assertions": [
+      "HTTP 503"
+    ]
+  },
+  {
+    "operation": "Register inactive asset",
+    "method": "POST",
+    "host": [
+      "assets"
+    ],
+    "path": "/api/chris-gharfine/assets",
+    "query": [],
+    "input": {
+      "name": "Demo asset",
+      "asset_type": "server",
+      "ip_address": "192.0.2.25",
+      "department": "Lab",
+      "owner_id": 1,
+      "criticality": "low",
+      "status": "inactive"
+    },
+    "status": 201,
+    "response": {
+      "name": "Demo asset",
+      "asset_type": "server",
+      "ip_address": "192.0.2.25",
+      "department": "Lab",
+      "owner_id": 1,
+      "criticality": "low",
+      "operating_system": null,
+      "location": null,
+      "status": "inactive",
+      "id": 1
+    },
+    "assertions": [
+      "HTTP 201"
+    ]
+  },
+  {
+    "operation": "Find inactive assets",
+    "method": "GET",
+    "host": [
+      "assets"
+    ],
+    "path": "/api/chris-gharfine/assets/search",
+    "query": [
+      {
+        "key": "status",
+        "value": "inactive"
+      }
+    ],
+    "input": null,
+    "status": 200,
+    "response": [
+      {
+        "name": "Demo asset",
+        "asset_type": "server",
+        "ip_address": "192.0.2.25",
+        "department": "Lab",
+        "owner_id": 1,
+        "criticality": "low",
+        "operating_system": null,
+        "location": null,
+        "status": "inactive",
+        "id": 1
+      }
+    ],
+    "assertions": [
+      "HTTP 200",
+      "Inactive inventory"
+    ]
+  },
+  {
+    "operation": "Invalid input",
+    "method": "GET",
+    "host": [
+      "threats"
+    ],
+    "path": "/api/chris-gharfine/threats/search",
+    "query": [
+      {
+        "key": "severity",
+        "value": "invalid"
+      }
+    ],
+    "input": null,
+    "status": 400,
+    "response": {
+      "status": "error",
+      "code": "INVALID_INPUT",
+      "message": "Request validation failed",
+      "details": [
+        {
+          "location": [
+            "query",
+            "severity"
+          ],
+          "message": "Input should be 'low', 'medium', 'high' or 'critical'",
+          "type": "enum"
+        }
+      ]
+    },
+    "assertions": [
+      "HTTP 400"
+    ]
+  },
+  {
+    "operation": "Missing credentials",
+    "method": "GET",
+    "host": [
+      "threats"
+    ],
+    "path": "/api/chris-gharfine/threats",
+    "query": [],
+    "input": null,
+    "status": 401,
+    "response": {
+      "status": "error",
+      "code": "AUTHENTICATION_REQUIRED",
+      "message": "Valid authentication is required"
+    },
+    "assertions": [
+      "HTTP 401"
+    ]
+  },
+  {
+    "operation": "Role denied",
+    "method": "GET",
+    "host": [
+      "threats"
+    ],
+    "path": "/api/chris-gharfine/threats",
+    "query": [],
+    "input": null,
+    "status": 403,
+    "response": {
+      "status": "error",
+      "code": "FORBIDDEN",
+      "message": "User does not have permission to perform this operation"
+    },
+    "assertions": [
+      "HTTP 403"
+    ]
+  },
+  {
+    "operation": "Missing resource",
+    "method": "GET",
+    "host": [
+      "threats"
+    ],
+    "path": "/api/chris-gharfine/threats/9000000000000000000",
+    "query": [],
+    "input": null,
+    "status": 404,
+    "response": {
+      "status": "error",
+      "code": "NOT_FOUND",
+      "message": "Threat not found"
+    },
+    "assertions": [
+      "HTTP 404"
+    ]
+  },
+  {
+    "operation": "Controlled server failure",
+    "method": "GET",
+    "host": [
+      "threats"
+    ],
+    "path": "/api/chris-gharfine/demo/fault",
+    "query": [],
+    "input": null,
+    "status": 500,
+    "response": {
+      "status": "error",
+      "code": "INTERNAL_ERROR",
+      "message": "An unexpected server error occurred"
+    },
+    "assertions": [
+      "HTTP 500"
+    ]
+  },
+  {
+    "operation": "Identity unavailable",
+    "method": "GET",
+    "host": [
+      "threats"
+    ],
+    "path": "/api/chris-gharfine/threats",
+    "query": [],
+    "input": null,
+    "status": 503,
+    "response": {
+      "status": "error",
+      "code": "SERVICE_UNAVAILABLE",
+      "message": "Users service is unavailable"
+    },
+    "assertions": [
+      "HTTP 503"
+    ]
+  },
+  {
+    "operation": "Register test indicator",
+    "method": "POST",
+    "host": [
+      "threats"
+    ],
+    "path": "/api/chris-gharfine/threats",
+    "query": [],
+    "input": {
+      "threat_type": "domain",
+      "threat_value": "demo-a5158c02-034e-4c47-93c5-8ab66a0e3e14.example",
+      "description": "Disposable demo",
+      "severity": "critical",
+      "source": "local fixture"
+    },
+    "status": 201,
+    "response": {
+      "threat_type": "domain",
+      "threat_value": "demo-a5158c02-034e-4c47-93c5-8ab66a0e3e14.example",
+      "description": "Disposable demo",
+      "severity": "critical",
+      "source": "local fixture",
+      "id": 1,
+      "date_added": "2026-12-01T00:52:48.883259Z"
+    },
+    "assertions": [
+      "HTTP 201"
+    ]
+  },
+  {
+    "operation": "Read response recommendation",
+    "method": "GET",
+    "host": [
+      "threats"
+    ],
+    "path": "/api/chris-gharfine/threats/1/recommendation",
+    "query": [],
+    "input": null,
+    "status": 200,
+    "response": {
+      "threat_id": 1,
+      "priority": "critical",
+      "action": "Escalate to incident response now. Review DNS and proxy records for matching connections.",
+      "rationale": "Recorded severity is critical and indicator type is domain."
+    },
+    "assertions": [
+      "HTTP 200",
+      "Urgent recommendation"
+    ]
+  },
+  {
+    "operation": "Invalid input",
+    "method": "GET",
+    "host": [
+      "reports"
+    ],
+    "path": "/api/chris-gharfine/reports/incident-workload",
+    "query": [
+      {
+        "key": "severity",
+        "value": "invalid"
+      }
+    ],
+    "input": null,
+    "status": 400,
+    "response": {
+      "status": "error",
+      "code": "INVALID_INPUT",
+      "message": "Request validation failed",
+      "details": [
+        {
+          "location": [
+            "query",
+            "severity"
+          ],
+          "message": "Input should be 'low', 'medium', 'high' or 'critical'",
+          "type": "enum"
+        }
+      ]
+    },
+    "assertions": [
+      "HTTP 400"
+    ]
+  },
+  {
+    "operation": "Missing credentials",
+    "method": "GET",
+    "host": [
+      "reports"
+    ],
+    "path": "/api/chris-gharfine/reports/incident-workload",
+    "query": [],
+    "input": null,
+    "status": 401,
+    "response": {
+      "status": "error",
+      "code": "AUTHENTICATION_REQUIRED",
+      "message": "Valid authentication is required"
+    },
+    "assertions": [
+      "HTTP 401"
+    ]
+  },
+  {
+    "operation": "Role denied",
+    "method": "GET",
+    "host": [
+      "reports"
+    ],
+    "path": "/api/chris-gharfine/reports/incident-workload",
+    "query": [],
+    "input": null,
+    "status": 403,
+    "response": {
+      "status": "error",
+      "code": "FORBIDDEN",
+      "message": "User does not have permission to perform this operation"
+    },
+    "assertions": [
+      "HTTP 403"
+    ]
+  },
+  {
+    "operation": "Missing resource",
+    "method": "GET",
+    "host": [
+      "reports"
+    ],
+    "path": "/api/chris-gharfine/reports/unknown",
+    "query": [],
+    "input": null,
+    "status": 404,
+    "response": {
+      "status": "error",
+      "code": "NOT_FOUND",
+      "message": "Not Found"
+    },
+    "assertions": [
+      "HTTP 404"
+    ]
+  },
+  {
+    "operation": "Controlled server failure",
+    "method": "GET",
+    "host": [
+      "reports"
+    ],
+    "path": "/api/chris-gharfine/demo/fault",
+    "query": [],
+    "input": null,
+    "status": 500,
+    "response": {
+      "status": "error",
+      "code": "INTERNAL_ERROR",
+      "message": "An unexpected server error occurred"
+    },
+    "assertions": [
+      "HTTP 500"
+    ]
+  },
+  {
+    "operation": "Identity unavailable",
+    "method": "GET",
+    "host": [
+      "reports"
+    ],
+    "path": "/api/chris-gharfine/reports/incident-workload",
+    "query": [],
+    "input": null,
+    "status": 503,
+    "response": {
+      "status": "error",
+      "code": "SERVICE_UNAVAILABLE",
+      "message": "Users service is unavailable"
+    },
+    "assertions": [
+      "HTTP 503"
+    ]
+  },
+  {
+    "operation": "Active high-priority incident workload",
+    "method": "GET",
+    "host": [
+      "reports"
+    ],
+    "path": "/api/chris-gharfine/reports/incident-workload",
+    "query": [],
+    "input": null,
+    "status": 200,
+    "response": {
+      "by_status_and_severity": {
+        "open": {
+          "low": 0,
+          "medium": 0,
+          "high": 0,
+          "critical": 1
+        },
+        "under_investigation": {
+          "low": 0,
+          "medium": 0,
+          "high": 0,
+          "critical": 0
+        },
+        "mitigated": {
+          "low": 0,
+          "medium": 0,
+          "high": 0,
+          "critical": 0
+        },
+        "resolved": {
+          "low": 0,
+          "medium": 0,
+          "high": 0,
+          "critical": 0
+        },
+        "closed": {
+          "low": 0,
+          "medium": 0,
+          "high": 1,
+          "critical": 0
+        }
+      },
+      "active_high_priority": 1
+    },
+    "assertions": [
+      "HTTP 200",
+      "One active high-priority incident"
+    ]
+  }
+]

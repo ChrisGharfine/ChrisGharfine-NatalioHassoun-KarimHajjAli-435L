@@ -1,0 +1,14 @@
+# Overlay for compose.chris.yaml. Use the same database and identity contracts.
+services:
+  assets:
+    build:
+      dockerfile: services/assets/Dockerfile
+    image: chris-assets:2.0.0
+  threats:
+    build:
+      dockerfile: services/threats/Dockerfile
+    image: chris-threats:2.0.0
+  reports:
+    build:
+      dockerfile: services/reports/Dockerfile
+    image: chris-reports:2.0.0

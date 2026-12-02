@@ -1,0 +1,7 @@
+-r ../../tests/chris/requirements.txt
+pybuilder==0.13.25
+pytest-cov==7.1.0
+line_profiler==5.1.0
+memory_profiler==0.61.0
+setuptools==84.2.1
+wheel==0.48.0
