@@ -62,7 +62,49 @@ def _team_database_url():
     return base + "/karim_pytest"
 
 
+#: The only database these tests are ever allowed to write to or truncate.
+TEST_DATABASE_NAME = "karim_pytest"
+
+
+class UnsafeTestDatabase(RuntimeError):
+    """Raised when the configured test database is not ``karim_pytest``."""
+
+
+def check_test_database_url(url):
+    """Refuse any database URL whose database is not ``karim_pytest``.
+
+    The fixtures truncate tables, so pointing them at the team database by
+    mistake (through ``KARIM_PYTEST_DATABASE_URL``, say) would wipe demo
+    data. This only parses the URL and never connects.
+
+    :param url: A ``postgresql://`` URL.
+    :type url: str
+    :raises UnsafeTestDatabase: If the database name is anything else, or
+        cannot be read from the URL.
+    :return: ``None``
+    :rtype: NoneType
+    """
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(url or "")
+    name = parts.path.lstrip("/")
+    if parts.scheme not in ("postgresql", "postgres") or name != TEST_DATABASE_NAME:
+        raise UnsafeTestDatabase(
+            "refusing to run tests against database %r: only %r is allowed, "
+            "because the tests truncate tables" % (name or url, TEST_DATABASE_NAME))
+
+
 PYTEST_DB_URL = _team_database_url()
+UNSAFE_DB_REASON = None
+if PYTEST_DB_URL:
+    try:
+        check_test_database_url(PYTEST_DB_URL)
+    except UnsafeTestDatabase as refusal:
+        # Keep the unsafe URL away from config.database_url() entirely, so
+        # not even a test that skips the fixtures can reach that database.
+        UNSAFE_DB_REASON = str(refusal)
+        PYTEST_DB_URL = None
+        os.environ["KARIM_DATABASE_URL"] = "postgresql://refused.invalid/karim_pytest"
 
 os.environ.update({
     "KARIM_API_PREFIX": "/api/karim-hajj-ali",
@@ -193,12 +235,17 @@ def setup_database():
 
     A plain function so the profiling scripts can reuse it outside pytest.
 
+    :raises UnsafeTestDatabase: If the configured database is not
+        ``karim_pytest``. Checked before any connection is opened.
     :raises DatabaseUnavailable: If no database is configured or reachable.
     :return: ``None``
     :rtype: NoneType
     """
+    if UNSAFE_DB_REASON:
+        raise UnsafeTestDatabase(UNSAFE_DB_REASON)
     if not PYTEST_DB_URL:
         raise DatabaseUnavailable("no database configured (set KARIM_DATABASE_URL)")
+    check_test_database_url(PYTEST_DB_URL)
     import psycopg
 
     admin_url = PYTEST_DB_URL.rpartition("/")[0] + "/postgres"
@@ -242,6 +289,10 @@ def database():
     """
     try:
         setup_database()
+    except UnsafeTestDatabase as refusal:
+        # A misconfiguration, not a missing database: fail loudly instead of
+        # skipping, so nobody mistakes it for a clean run.
+        pytest.fail(str(refusal), pytrace=False)
     except DatabaseUnavailable as reason:
         pytest.skip(str(reason))
 
